@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>fr.greta</groupId>
-    <artifactId>100pour100reussite</artifactId>
+    <artifactId>reussite</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>100pour100reussite</name>
-    <description>100pour100reussite</description>
+    <name>com.reussite.app</name>
+    <description>com.reussite.app</description>
     <url/>
     <licenses>
         <license/>
@@ -34,6 +34,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
