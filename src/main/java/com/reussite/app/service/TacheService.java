@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.reussite.app.model.Confiance;
 import com.reussite.app.model.StatutTache;
 import com.reussite.app.model.Synthese;
@@ -30,13 +29,17 @@ public class TacheService {
         this.syntheses = syntheses;
     }
 
-    /** Taches "a faire" ou "en cours". */
+    /**
+     * Tâches "à faire" ou "en cours".
+     */
     @Transactional(readOnly = true)
     public List<Tache> aFaire() {
         return taches.findByStatutInOrderByDateCreationAscIdAsc(EnumSet.of(StatutTache.A_FAIRE, StatutTache.EN_COURS));
     }
 
-    /** Coche une tache : statut "realisee", rangee sur le jour ou elle a ete faite. */
+    /**
+     * Coche une tâche : statut "realisee", rangée sur le jour où elle a été faite.
+     */
     @Transactional
     public void realiser(Long id, LocalDate jour) {
         taches.findById(id).ifPresent(t -> {
@@ -50,7 +53,9 @@ public class TacheService {
         return taches.countByDateRealisationBetween(lundi, lundi.plusDays(6));
     }
 
-    /** Les 7 jours (lundi a dimanche) de la semaine en cours, pour le bloc "Ma semaine". */
+    /**
+     * Les sept jours (lundi à dimanche) de la semaine en cours, pour le bloc "Ma semaine".
+     */
     @Transactional(readOnly = true)
     public List<JourSemaine> semaine(LocalDate aujourdhui) {
         LocalDate lundi = lundi(aujourdhui);

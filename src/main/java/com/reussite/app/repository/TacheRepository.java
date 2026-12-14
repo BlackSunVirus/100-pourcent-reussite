@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-
 import com.reussite.app.model.StatutTache;
 import com.reussite.app.model.Synthese;
 import com.reussite.app.model.Tache;

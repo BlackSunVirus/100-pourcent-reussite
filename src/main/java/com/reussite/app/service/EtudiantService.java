@@ -4,13 +4,12 @@ import java.time.LocalTime;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.reussite.app.model.Etudiant;
 import com.reussite.app.repository.EtudiantRepository;
 
 /**
- * Application mono-utilisateur, sans compte : l'etudiant est la seule ligne de la table.
- * Elle est creee au premier besoin ; prenom, email et heure se changent dans les Reglages.
+ * Application mono-utilisateur, sans compte : l'étudiant est la seule ligne de la table.
+ * Elle est créée au premier besoin ; prénom, email et heure se changent dans les Réglages.
  */
 @Service
 public class EtudiantService {
@@ -29,7 +28,9 @@ public class EtudiantService {
                 .orElseGet(() -> etudiants.save(new Etudiant("Étudiant", null, HEURE_PAR_DEFAUT)));
     }
 
-    /** Pour la page Reglages > Mon compte / Rappel du soir. */
+    /**
+     * Pour la page Réglages > Mon compte / Rappel du soir.
+     */
     @Transactional
     public Etudiant modifier(String prenom, String email, LocalTime heureSynthese) {
         Etudiant e = courant();

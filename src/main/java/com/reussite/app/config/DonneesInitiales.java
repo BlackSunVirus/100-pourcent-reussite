@@ -4,15 +4,14 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.reussite.app.model.Question;
 import com.reussite.app.model.TypeQuestion;
 import com.reussite.app.repository.QuestionRepository;
 import com.reussite.app.service.EtudiantService;
 
 /**
- * Au demarrage : cree l'etudiant (mono-utilisateur) et les questions predefinies
- * de la maquette Reglages, si elles n'existent pas encore.
+ * Au démarrage : créé l'étudiant (mono-utilisateur) et les questions prédéfinies
+ * de la maquette Réglages, si elles n'existent pas encore.
  */
 @Component
 @Order(1)
@@ -39,7 +38,7 @@ public class DonneesInitiales implements CommandLineRunner {
         questions.save(new Question("Tu te sens à l’aise avec les cours du jour ?", TypeQuestion.ECHELLE, 5));
 
         Question duree = new Question("Combien de temps as-tu révisé ?", TypeQuestion.DUREE, 6);
-        duree.setActive(false); // desactivee par defaut, comme sur la page d'accueil de la maquette
+        duree.setActive(false); // désactivée par défaut, comme sur la page d'accueil de la maquette
         questions.save(duree);
     }
 }

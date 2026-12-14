@@ -5,7 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Mise en forme des dates en francais, comme dans la maquette.
+ * Mise en forme des dates en français, comme dans la maquette.
  */
 public final class DatesFr {
 
@@ -18,27 +18,37 @@ public final class DatesFr {
     private DatesFr() {
     }
 
-    /** "Jeudi 10 décembre" */
+    /**
+     * "Jeudi 10 décembre"
+     */
     public static String jourLong(LocalDate d) {
         return majuscule(JOUR_LONG.format(d));
     }
 
-    /** "jeudi 10" */
+    /**
+     * "jeudi 10"
+     */
     public static String jourNumero(LocalDate d) {
         return JOUR_NUM.format(d);
     }
 
-    /** "mar. 8" */
+    /**
+     * "mar. 8"
+     */
     public static String abrege(LocalDate d) {
         return ABREGE.format(d);
     }
 
-    /** "Lun. 7" */
+    /**
+     * "Lun. 7"
+     */
     public static String abregeMajuscule(LocalDate d) {
         return majuscule(abrege(d));
     }
 
-    /** "7 au 13 décembre" ou "29 décembre au 4 janvier" */
+    /**
+     * "7 au 13 décembre" ou "29 décembre au 4 janvier"
+     */
     public static String periode(LocalDate debut, LocalDate fin) {
         if (debut.getMonth() == fin.getMonth()) {
             return debut.getDayOfMonth() + " au " + fin.getDayOfMonth() + " " + MOIS.format(fin);

@@ -1,7 +1,7 @@
 package com.reussite.app.model;
 
 /**
- * Libelles et couleurs de l'echelle 1 a 5 (questions de type ECHELLE).
+ * Libellés et couleurs de l'échelle 1 à 5 (questions de type ECHELLE).
  * Le "code" sert de classe CSS pour la couleur de la pastille.
  */
 public enum Confiance {
@@ -21,7 +21,9 @@ public enum Confiance {
         this.code = code;
     }
 
-    /** Confiance correspondant a un niveau 1..5, ou null. */
+    /**
+     * Confiance correspondant à un niveau 1..5, ou null.
+     */
     public static Confiance depuisNiveau(Integer niveau) {
         if (niveau == null) return null;
         for (Confiance c : values()) {
@@ -30,7 +32,15 @@ public enum Confiance {
         return null;
     }
 
-    public int getNiveau() { return niveau; }
-    public String getLibelle() { return libelle; }
-    public String getCode() { return code; }
+    public int getNiveau() {
+        return niveau;
+    }
+
+    public String getLibelle() {
+        return libelle;
+    }
+
+    public String getCode() {
+        return code;
+    }
 }

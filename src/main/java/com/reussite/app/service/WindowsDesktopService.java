@@ -89,7 +89,8 @@ public class WindowsDesktopService {
             if (resource.exists()) {
                 return ImageIO.read(resource.getInputStream());
             }
-        } catch (IOException ignored) {}
+        } catch (IOException ignored) {
+        }
 
         // Fallback : génère un carré bleu 16x16 si l'icône n'est pas encore fournie
         BufferedImage fallback = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);

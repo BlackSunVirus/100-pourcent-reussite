@@ -3,19 +3,21 @@ package com.reussite.app.controller;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
-
 import com.reussite.app.model.Question;
 
 /**
- * Affichage seulement (rien en base) : petite etiquette coloree devant chaque question,
- * comme sur la maquette. Utilise dans le template : ${@etiquettes.texte(q)}.
+ * Affichage seulement (rien en base) : petite étiquette colorée devant chaque question,
+ * comme sur la maquette. Utilisé dans le template : ${@etiquettes.texte(q)}.
  */
 @Component("etiquettes")
 public class Etiquettes {
 
-    private record Etiquette(String texte, String couleur) { }
+    private record Etiquette(String texte, String couleur) {
+    }
 
-    /** Questions predefinies -> etiquette de la maquette. */
+    /**
+     * Questions prédéfinies → étiquette de la maquette.
+     */
     private static final Map<String, Etiquette> PREDEFINIES = Map.of(
             "Qu’est-ce que tu as fait aujourd’hui ?", new Etiquette("Ma journée", "indigo"),
             "Qu’est-ce que tu as réussi ?", new Etiquette("Réussites", "vert"),

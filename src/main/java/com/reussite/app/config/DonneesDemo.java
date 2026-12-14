@@ -10,7 +10,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.reussite.app.model.Confiance;
 import com.reussite.app.model.Etudiant;
 import com.reussite.app.model.Question;
@@ -24,8 +23,8 @@ import com.reussite.app.repository.TacheRepository;
 import com.reussite.app.service.EtudiantService;
 
 /**
- * Donnees d'exemple de la maquette, inserees seulement si aucune synthese n'existe.
- * Passe apres DonneesInitiales (@Order(2)). Desactiver avec journal.donnees-demo=false.
+ * Données d'exemple de la maquette, insérées seulement si aucune synthèse n'existe.
+ * Passe après DonneesInitiales (@Order(2)). Désactiver avec journal.donnees-demo=false.
  */
 @Component
 @Order(2)
@@ -54,14 +53,14 @@ public class DonneesDemo implements CommandLineRunner {
 
         Etudiant camille = etudiantService.modifier("Camille", "camille@exemple.fr", LocalTime.of(21, 0));
 
-        // Comme dans la maquette : on est jeudi, il y a des syntheses lundi, mardi et mercredi
-        // (les 3 jours qui precedent aujourd'hui, quel que soit le jour du lancement).
+        // Comme dans la maquette : on est jeudi, il y a des synthèses lundi, mardi et mercredi
+        // (les trois jours qui précèdent aujourd'hui, quel que soit le jour du lancement).
         LocalDate aujourdhui = LocalDate.now(horloge);
         LocalDate lundi = aujourdhui.minusDays(3);
         LocalDate mardi = aujourdhui.minusDays(2);
         LocalDate mercredi = aujourdhui.minusDays(1);
 
-        // 3 soirs de plus avant lundi pour la serie "6 soirs d'affilee"
+        // 3 soirs de plus avant lundi pour la série "6 soirs d'affilée"
         Synthese dimanche = null;
         for (int i = 3; i >= 1; i--) {
             dimanche = synthese(camille, lundi.minusDays(i), Confiance.MOYEN, "Cours et révisions.");
@@ -83,7 +82,9 @@ public class DonneesDemo implements CommandLineRunner {
         tache(s3, "Exercices sur les dictionnaires Python", null);
     }
 
-    /** Une reponse par question active : les textes vont aux questions TEXTE dans l'ordre, la confiance a l'ECHELLE. */
+    /**
+     * Une réponse par question active : les textes vont aux questions TEXTE dans l'ordre, la confiance a l'ECHELLE.
+     */
     private Synthese synthese(Etudiant etudiant, LocalDate date, Confiance confiance, String... textes) {
         Synthese s = syntheses.save(new Synthese(etudiant, date, LocalTime.of(21, 15)));
         List<Question> actives = questions.findByActiveTrueOrderByOrdreAscIdAsc();

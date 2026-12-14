@@ -28,7 +28,22 @@
     </scm>
     <properties>
         <java.version>17</java.version>
+        <!-- Versions corrigées des dépendances transitives -->
+        <tomcat.version>11.0.29</tomcat.version> <!-- Pour spring-boot-starter-webmvc -->
+        <hibernate.version>7.4.18.Final</hibernate.version> <!-- Pour spring-boot-starter-data-jpa -->
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Change la version de objenesis utilisée par spring-boot-starter-thymeleaf-test -->
+            <dependency>
+                <groupId>org.objenesis</groupId>
+                <artifactId>objenesis</artifactId>
+                <version>3.6</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -46,7 +61,6 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-
 
 
         <dependency>
@@ -94,6 +108,21 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+
+            <!-- Exclusion de android-json qui possède une vulnérabilité non-corrigée,
+             remplacé par org.json -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.vaadin.external.google</groupId>
+                    <artifactId>android-json</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>20260814</version>
             <scope>test</scope>
         </dependency>
 

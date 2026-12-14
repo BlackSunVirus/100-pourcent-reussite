@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 import com.reussite.app.dto.SyntheseForm;
 import com.reussite.app.model.Confiance;
 import com.reussite.app.model.Etudiant;
@@ -26,12 +25,11 @@ import com.reussite.app.service.SyntheseService;
 import com.reussite.app.service.TacheService;
 
 /**
- * Page d'accueil "Aujourd'hui" : bilan du soir (synthese, questions actives choisies dans
- * les Reglages), taches a reviser et semaine.
+ * Page d'accueil "Aujourd'hui" : bilan du soir (synthèse, questions actives choisies dans
+ * les Réglages), tâches à réviser et semaine.
  */
 @Controller
 public class AccueilController {
-
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
 
     private final SyntheseService syntheseService;

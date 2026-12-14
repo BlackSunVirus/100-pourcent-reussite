@@ -13,7 +13,8 @@ public class NotificationConfig {
 
     private boolean autoStartEnabled;
 
-    public NotificationConfig() {}
+    public NotificationConfig() {
+    }
 
     public boolean isAtLeastOneChannelConfigured() {
         boolean emailOk = emailEnabled && emailRecipient != null && !emailRecipient.isBlank();

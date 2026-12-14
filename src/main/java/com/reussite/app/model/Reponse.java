@@ -4,10 +4,10 @@ import jakarta.persistence.*;
 
 /**
  * Association REPONDRE (#id_synthese, #id_question, contenu).
- * Regle 3 : une reponse par question active, pour chaque synthese.
- *
- * contenu selon le type de question : le texte saisi (TEXTE), le niveau 1..5 (ECHELLE),
- * le nombre de minutes (DUREE), ou null pour TACHES (les taches sont liees par GENERER).
+ * Règle 3 : une réponse par question active, pour chaque synthese.
+ * <p>
+ * Contenu selon le type de question : le texte saisi (TEXTE), le niveau 1..5 (ECHELLE),
+ * le nombre de minutes (DUREE), ou null pour TACHES (les taches sont liées par GENERER).
  */
 @Entity
 @Table(name = "repondre")
@@ -40,7 +40,9 @@ public class Reponse {
         this.contenu = contenu;
     }
 
-    /** Niveau de confiance si c'est une reponse a une question ECHELLE. */
+    /**
+     * Niveau de confiance si c'est une réponse a une question ECHELLE.
+     */
     public Confiance getConfiance() {
         if (question.getType() != TypeQuestion.ECHELLE || contenu == null) return null;
         try {
@@ -50,9 +52,23 @@ public class Reponse {
         }
     }
 
-    public ReponseId getId() { return id; }
-    public Synthese getSynthese() { return synthese; }
-    public Question getQuestion() { return question; }
-    public String getContenu() { return contenu; }
-    public void setContenu(String contenu) { this.contenu = contenu; }
+    public ReponseId getId() {
+        return id;
+    }
+
+    public Synthese getSynthese() {
+        return synthese;
+    }
+
+    public Question getQuestion() {
+        return question;
+    }
+
+    public String getContenu() {
+        return contenu;
+    }
+
+    public void setContenu(String contenu) {
+        this.contenu = contenu;
+    }
 }

@@ -4,15 +4,14 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.reussite.app.model.Question;
 import com.reussite.app.model.TypeQuestion;
 import com.reussite.app.repository.QuestionRepository;
 
 /**
  * Questions du bilan. Utilise par le formulaire (questions actives)
- * et prevu pour la page Reglages > Questions du bilan.
- * Regle 2 : une question n'est jamais modifiee ni supprimee, seulement desactivee.
+ * et prévu pour la page Réglages > Questions du bilan.
+ * Règle 2 : une question n'est jamais modifiée ni supprimée, seulement désactivée.
  */
 @Service
 public class QuestionService {
@@ -23,25 +22,33 @@ public class QuestionService {
         this.questions = questions;
     }
 
-    /** Questions posees ce soir, dans l'ordre. */
+    /**
+     * Questions posées ce soir, dans l'ordre.
+     */
     @Transactional(readOnly = true)
     public List<Question> actives() {
         return questions.findByActiveTrueOrderByOrdreAscIdAsc();
     }
 
-    /** Toutes les questions (actives ou non), pour les Reglages. */
+    /**
+     * Toutes les questions (actives ou non), pour les Réglages.
+     */
     @Transactional(readOnly = true)
     public List<Question> toutes() {
         return questions.findAllByOrderByOrdreAscIdAsc();
     }
 
-    /** Interrupteur "poser cette question chaque soir". */
+    /**
+     * Interrupteur "poser cette question chaque soir".
+     */
     @Transactional
     public void activer(Long id, boolean active) {
         questions.findById(id).ifPresent(q -> q.setActive(active));
     }
 
-    /** "+ Ajouter une question" : ajoutee a la fin, active. */
+    /**
+     * "+ Ajouter une question" : ajoutée a la fin, active.
+     */
     @Transactional
     public Question ajouter(String libelle, TypeQuestion type) {
         if (libelle == null || libelle.isBlank()) {
@@ -54,7 +61,9 @@ public class QuestionService {
         return questions.save(new Question(libelle.strip(), type, ordre));
     }
 
-    /** Nouvel ordre : liste des ids dans l'ordre voulu. */
+    /**
+     * Nouvel ordre : liste des ids dans l'ordre voulu.
+     */
     @Transactional
     public void reordonner(List<Long> idsDansLOrdre) {
         for (int i = 0; i < idsDansLOrdre.size(); i++) {
