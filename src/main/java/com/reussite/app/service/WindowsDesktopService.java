@@ -29,11 +29,17 @@ public class WindowsDesktopService {
 
     private final ConfigurableApplicationContext context;
     private final String appUrl;
+    private final boolean systemTrayEnabled;
+    private final boolean openBrowserOnStart;
 
     public WindowsDesktopService(ConfigurableApplicationContext context,
-                                 @Value("${server.port:8080}") int serverPort) {
+                                 @Value("${server.port:8080}") int serverPort,
+                                 @Value("${desktop.system-tray.enabled:true}") boolean systemTrayEnabled,
+                                 @Value("${desktop.open-browser-on-start:true}") boolean openBrowserOnStart) {
         this.context = context;
         this.appUrl = "http://localhost:" + serverPort;
+        this.systemTrayEnabled = systemTrayEnabled;
+        this.openBrowserOnStart = openBrowserOnStart;
     }
 
     /**
@@ -41,8 +47,12 @@ public class WindowsDesktopService {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        setupSystemTray();
-        openBrowser(appUrl);
+        if (systemTrayEnabled) {
+            setupSystemTray();
+        }
+        if (openBrowserOnStart) {
+            openBrowser(appUrl);
+        }
     }
 
     private void setupSystemTray() {
