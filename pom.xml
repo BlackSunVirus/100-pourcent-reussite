@@ -99,10 +99,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
         <!-- Bootstrap servi par l'appli elle-meme (pas besoin d'Internet / de CDN) -->
         <dependency>
             <groupId>org.webjars</groupId>

@@ -2,8 +2,8 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <!--
   Page « Aujourd'hui » (GET /).
-  Variables attendues : voir LISEZMOI.md (etudiant, dateDuJour, dejaFait, bilanForm, tachesAFaire,
-  nbRealiseesSemaine, semaine, successMessage, errorMessage).
+  Variables attendues : fournies par AccueilController (etudiant, dateDuJour, syntheseForm,
+  dejaRempli, questions, tachesAFaire, faitesSemaine, semaine).
 -->
 <head th:replace="~{fragments/layout :: head('Aujourd’hui')}">
     <meta charset="UTF-8">
@@ -16,7 +16,7 @@
 <main class="page">
     <div class="page-title">
         <h1 th:text="'Bonsoir ' + ${etudiant.prenom} + ', prêt pour ton bilan ?'">Bonsoir Camille, prêt pour ton bilan ?</h1>
-        <p th:text="${#strings.capitalize(#temporals.format(dateDuJour, 'EEEE d MMMM yyyy'))}">Jeudi 10 décembre 2026</p>
+        <p th:text="${dateDuJourTexte}">Jeudi 10 décembre</p>
     </div>
 
     <th:block th:replace="~{fragments/layout :: messages}"></th:block>
@@ -27,50 +27,63 @@
             <h2 id="form-t">Bilan du soir</h2>
 
             <!-- Règle 1 : une seule synthèse par jour -->
-            <div th:if="${dejaFait}" class="done-box">
+            <div th:if="${dejaRempli}" class="done-box">
                 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
                 <h3>Ton bilan d'aujourd'hui est enregistré</h3>
                 <p class="small">Tu peux le relire dans <a th:href="@{/historique(date=${dateDuJour})}">l'historique</a>. Reviens demain soir pour le prochain.</p>
             </div>
 
-            <th:block th:unless="${dejaFait}">
+            <th:block th:unless="${dejaRempli}">
                 <p class="sub">Environ 2 minutes.</p>
-                <p th:if="${#lists.isEmpty(bilanForm.reponses)}" class="small">
+                <p th:if="${#lists.isEmpty(questions)}" class="small">
                     Aucune question active. Active des questions dans les <a th:href="@{/reglages}">réglages</a>.
                 </p>
 
-                <form class="stack" th:action="@{/bilan}" th:object="${bilanForm}" method="post"
-                      th:unless="${#lists.isEmpty(bilanForm.reponses)}" novalidate>
+                <form class="stack" th:action="@{/synthese}" th:object="${syntheseForm}" method="post"
+                      th:unless="${#lists.isEmpty(questions)}" novalidate>
 
-                    <!-- Règle 3 : une réponse par question active -->
-                    <div class="field" th:each="reponse, iter : *{reponses}">
-                        <input type="hidden" th:field="*{reponses[__${iter.index}__].idQuestion}">
-                        <input type="hidden" th:field="*{reponses[__${iter.index}__].libelle}">
-                        <label th:for="${'reponses' + iter.index + '.contenu'}">
-                            <span class="tag tag--day" th:text="'QUESTION ' + ${iter.count}">QUESTION 1</span>
-                            <span th:text="${reponse.libelle}">Qu'est-ce que tu as fait aujourd'hui ?</span>
+                    <p class="error" th:if="${erreurGenerale != null}" th:text="${erreurGenerale}"></p>
+
+                    <div class="field" th:each="q : ${questions}">
+                        <label th:for="${'reponse-' + q.id}">
+                            <span class="tag tag--day" th:text="${q.ordre + '.'}">1.</span>
+                            <span th:text="${q.libelle}">Qu'est-ce que tu as fait aujourd'hui ?</span>
                         </label>
-                        <textarea th:field="*{reponses[__${iter.index}__].contenu}" maxlength="2000"
-                                  th:classappend="${#fields.hasErrors('reponses[__${iter.index}__].contenu')} ? 'is-invalid'"></textarea>
-                        <div class="error" th:if="${#fields.hasErrors('reponses[__${iter.index}__].contenu')}"
-                             th:errors="*{reponses[__${iter.index}__].contenu}">Merci de répondre à cette question.</div>
-                    </div>
 
-                    <!-- Règle 4 : les tâches sont créées pendant la synthèse (champ nouvellesTaches) -->
-                    <div class="revise">
-                        <div style="font-weight:600"><span class="tag tag--rev">À RÉVISER</span>Qu'est-ce que tu aimerais réviser ?</div>
-                        <p>Une tâche par ligne. Elles seront rangées sur aujourd'hui dans ton calendrier.</p>
-                        <div class="add-rows" id="lignes-taches">
-                            <div class="add" th:each="t, it : *{nouvellesTaches}">
-                                <label class="add__field"><span>À réviser :</span>
-                                    <input type="text" name="nouvellesTaches" th:value="${t}" maxlength="150" aria-label="Tâche à réviser">
-                                </label>
-                            </div>
-                            <div class="add">
-                                <label class="add__field"><span>À réviser :</span>
-                                    <input type="text" name="nouvellesTaches" maxlength="150" placeholder="revoir cours MCD" aria-label="Nouvelle tâche à réviser">
-                                </label>
-                                <button type="button" class="btn btn--violet" id="ajouter-ligne">+ Ajouter</button>
+                        <th:block th:if="${q.type.name() == 'TEXTE'}">
+                            <textarea th:field="*{reponses[__${q.id}__]}" maxlength="2000"></textarea>
+                        </th:block>
+                        <th:block th:if="${q.type.name() == 'ECHELLE'}">
+                            <select th:field="*{reponses[__${q.id}__]}">
+                                <option value="">Choisir un niveau</option>
+                                <option th:each="niveau : ${#numbers.sequence(1, 5)}"
+                                        th:value="${niveau}" th:text="${niveau} + ' / 5'">3 / 5</option>
+                            </select>
+                        </th:block>
+                        <th:block th:if="${q.type.name() == 'DUREE'}">
+                            <input type="number" min="0" max="1440"
+                                   th:field="*{reponses[__${q.id}__]}" placeholder="Durée en minutes">
+                        </th:block>
+                        <div class="error" th:if="${erreurs[q.id] != null}" th:text="${erreurs[q.id]}">
+                            Vérifie ta réponse.
+                        </div>
+
+                        <div class="revise" th:if="${q.type.name() == 'TACHES'}">
+                            <p>Ajoute une tâche par ligne. Tu pourras la cocher une fois révisée.</p>
+                            <div class="add-rows" id="lignes-taches">
+                                <div class="add" th:each="t : *{taches}">
+                                    <label class="add__field"><span>À réviser :</span>
+                                        <input type="text" name="taches" th:value="${t}" maxlength="200"
+                                               aria-label="Tâche à réviser">
+                                    </label>
+                                </div>
+                                <div class="add">
+                                    <label class="add__field"><span>À réviser :</span>
+                                        <input type="text" name="taches" maxlength="200"
+                                               placeholder="Revoir le cours" aria-label="Nouvelle tâche à réviser">
+                                    </label>
+                                    <button type="button" class="btn btn--violet" id="ajouter-ligne">+ Ajouter</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -86,7 +99,7 @@
         <section class="card col-side" aria-labelledby="rev-t" style="padding-bottom:12px">
             <div class="head-row">
                 <h2 id="rev-t">Mes tâches à réviser</h2>
-                <span class="small" th:text="${nbRealiseesSemaine} + ' réalisée(s) cette semaine'">3 réalisées cette semaine</span>
+                <span class="small" th:text="${faitesSemaine} + ' réalisée(s) cette semaine'">3 réalisées cette semaine</span>
             </div>
             <div style="display:flex;align-items:baseline;gap:8px">
                 <span class="big" th:text="${#lists.size(tachesAFaire)}">4</span><span class="small">à réviser</span>
@@ -95,7 +108,7 @@
             <ul class="tasks">
                 <li th:each="t : ${tachesAFaire}">
                     <!-- Règle 5 : passer à « réalisée » renseigne date_realisation (côté controller/service) -->
-                    <form class="inline" th:action="@{/taches/{id}/realiser(id=${t.idTache})}" method="post">
+                    <form class="inline" th:action="@{/taches/{id}/realisee(id=${t.id})}" method="post">
                         <button type="submit" class="check-btn" th:attr="aria-label='Marquer « ' + ${t.libelle} + ' » comme réalisée'" title="Marquer comme réalisée">✓</button>
                     </form>
                     <div style="flex:1;min-width:0">
@@ -124,15 +137,15 @@
         </div>
         <div class="week">
             <div class="day" th:each="j : ${semaine}"
-                 th:classappend="${j.date.equals(dateDuJour)} ? 'day--today' : (${j.date.isAfter(dateDuJour)} ? 'day--future' : '')">
+                 th:classappend="${j.aujourdhui} ? 'day--today' : (${j.aVenir} ? 'day--future' : '')">
                 <div class="day__head">
                     <a th:href="@{/historique(date=${j.date})}" style="color:inherit;text-decoration:none"
                        th:text="${#strings.capitalize(#temporals.format(j.date, 'EEE d'))}">Lun. 7</a>
-                    <span class="obj" th:if="${j.objectifAtteint}" title="Objectif du jour atteint">Objectif ✓</span>
+                    <span class="obj" th:if="${j.confiance != null}" th:text="${j.confiance.libelle}">Bilan enregistré</span>
                 </div>
-                <span class="t-done" th:each="t : ${j.tachesRealisees}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
-                <span class="t-add" th:each="t : ${j.tachesCreees}" th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
-                <span class="empty" th:if="${#lists.isEmpty(j.tachesRealisees) and #lists.isEmpty(j.tachesCreees)}"
+                <span class="t-done" th:each="t : ${j.faites}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
+                <span class="t-add" th:each="t : ${j.ajoutees}" th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
+                <span class="empty" th:if="${j.vide}"
                       th:text="${j.date.isAfter(dateDuJour)} ? 'À venir' : 'Rien ce jour-là'">À venir</span>
             </div>
         </div>

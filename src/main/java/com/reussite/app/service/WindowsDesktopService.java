@@ -60,7 +60,7 @@ public class WindowsDesktopService {
             MenuItem openItem = new MenuItem("Ouvrir l'application");
             openItem.addActionListener(e -> openBrowser(appUrl));
 
-            MenuItem settingsItem = new MenuItem("Paramètres SMS");
+            MenuItem settingsItem = new MenuItem("Paramètres des notifications");
             settingsItem.addActionListener(e -> openBrowser(appUrl + "/setup-notifications"));
 
             MenuItem exitItem = new MenuItem("Quitter proprement");

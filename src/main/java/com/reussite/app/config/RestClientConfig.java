@@ -8,9 +8,7 @@ import org.springframework.web.client.RestClient;
 public class RestClientConfig {
 
     @Bean
-    public RestClient freeMobileRestClient() {
-        return RestClient.builder()
-                .baseUrl("https://smsapi.free-mobile.fr")
-                .build();
+    public RestClient notificationRestClient() {
+        return RestClient.create();
     }
 }

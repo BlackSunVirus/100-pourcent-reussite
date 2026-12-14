@@ -1,10 +1,12 @@
 package com.reussite.app.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class NotificationConfig {
 
-    private boolean freeMobileEnabled;
-    private String freeUser;
-    private String freeApiKey;
+    private boolean emailEnabled;
+    private String emailRecipient;
 
     private boolean discordEnabled;
     private String discordWebhookUrl;
@@ -15,57 +17,19 @@ public class NotificationConfig {
     }
 
     public boolean isAtLeastOneChannelConfigured() {
-        boolean freeOk = freeMobileEnabled && freeUser != null && !freeUser.isBlank() && freeApiKey != null && !freeApiKey.isBlank();
+        boolean emailOk = emailEnabled && emailRecipient != null && !emailRecipient.isBlank();
         boolean discordOk = discordEnabled && discordWebhookUrl != null && !discordWebhookUrl.isBlank();
-        return freeOk || discordOk;
+        return emailOk || discordOk;
     }
 
-    // Getters et Setters identiques
-    public boolean isFreeMobileEnabled() {
-        return freeMobileEnabled;
-    }
-
-    public void setFreeMobileEnabled(boolean freeMobileEnabled) {
-        this.freeMobileEnabled = freeMobileEnabled;
-    }
-
-    public String getFreeUser() {
-        return freeUser;
-    }
-
-    public void setFreeUser(String freeUser) {
-        this.freeUser = freeUser;
-    }
-
-    public String getFreeApiKey() {
-        return freeApiKey;
-    }
-
-    public void setFreeApiKey(String freeApiKey) {
-        this.freeApiKey = freeApiKey;
-    }
-
-    public boolean isDiscordEnabled() {
-        return discordEnabled;
-    }
-
-    public void setDiscordEnabled(boolean discordEnabled) {
-        this.discordEnabled = discordEnabled;
-    }
-
-    public String getDiscordWebhookUrl() {
-        return discordWebhookUrl;
-    }
-
-    public void setDiscordWebhookUrl(String discordWebhookUrl) {
-        this.discordWebhookUrl = discordWebhookUrl;
-    }
-
-    public boolean isAutoStartEnabled() {
-        return autoStartEnabled;
-    }
-
-    public void setAutoStartEnabled(boolean autoStartEnabled) {
-        this.autoStartEnabled = autoStartEnabled;
-    }
+    public boolean isEmailEnabled() { return emailEnabled; }
+    public void setEmailEnabled(boolean emailEnabled) { this.emailEnabled = emailEnabled; }
+    public String getEmailRecipient() { return emailRecipient; }
+    public void setEmailRecipient(String emailRecipient) { this.emailRecipient = emailRecipient; }
+    public boolean isDiscordEnabled() { return discordEnabled; }
+    public void setDiscordEnabled(boolean discordEnabled) { this.discordEnabled = discordEnabled; }
+    public String getDiscordWebhookUrl() { return discordWebhookUrl; }
+    public void setDiscordWebhookUrl(String discordWebhookUrl) { this.discordWebhookUrl = discordWebhookUrl; }
+    public boolean isAutoStartEnabled() { return autoStartEnabled; }
+    public void setAutoStartEnabled(boolean autoStartEnabled) { this.autoStartEnabled = autoStartEnabled; }
 }
