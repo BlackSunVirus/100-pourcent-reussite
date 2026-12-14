@@ -1,126 +1,143 @@
 package com.reussite.app.service;
 
-import com.reussite.app.exception.FreeMobileApiException;
+import com.reussite.app.exception.NotificationDeliveryException;
 import com.reussite.app.model.NotificationConfig;
 import com.reussite.app.repository.NotificationConfigRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 @Service
 public class MultiChannelNotificationService implements NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(MultiChannelNotificationService.class);
-    private final RestClient freeMobileRestClient;
-    private final RestClient genericRestClient;
-    private final NotificationConfigRepository configRepository;
+    private static final String BREVO_EMAIL_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
-    public MultiChannelNotificationService(RestClient freeMobileRestClient,
-                                           NotificationConfigRepository configRepository) {
-        this.freeMobileRestClient = freeMobileRestClient;
-        this.genericRestClient = RestClient.create();
+    private final RestClient restClient;
+    private final NotificationConfigRepository configRepository;
+    private final String brevoApiKey;
+    private final String senderEmail;
+    private final String senderName;
+
+    public MultiChannelNotificationService(RestClient notificationRestClient,
+                                           NotificationConfigRepository configRepository,
+                                           @Value("${brevo.api-key:}") String brevoApiKey,
+                                           @Value("${brevo.sender-email:}") String senderEmail,
+                                           @Value("${brevo.sender-name:100% Réussite}") String senderName) {
+        this.restClient = notificationRestClient;
         this.configRepository = configRepository;
+        this.brevoApiKey = brevoApiKey;
+        this.senderEmail = senderEmail;
+        this.senderName = senderName;
     }
 
     @Override
     public boolean isConfigured() {
         return configRepository.findConfig()
-                .map(NotificationConfig::isAtLeastOneChannelConfigured)
+                .map(config -> {
+                    boolean emailConfigured = config.isEmailEnabled()
+                            && hasText(config.getEmailRecipient())
+                            && isBrevoConfigured();
+                    boolean discordConfigured = config.isDiscordEnabled()
+                            && hasText(config.getDiscordWebhookUrl());
+                    return emailConfigured || discordConfigured;
+                })
                 .orElse(false);
+    }
+
+    @Override
+    public boolean isBrevoConfigured() {
+        return hasText(brevoApiKey) && hasText(senderEmail);
     }
 
     @Override
     public void sendNotification(String message) {
         NotificationConfig config = configRepository.findConfig()
-                .orElseThrow(() -> new FreeMobileApiException(400, "Aucun canal de notification configuré."));
+                .orElseThrow(() -> new NotificationDeliveryException("Aucun canal de notification configuré."));
 
-        if (config.isFreeMobileEnabled()) {
-            executeFreeMobileSend(config.getFreeUser(), config.getFreeApiKey(), message);
+        if (config.isEmailEnabled()) {
+            if (!isBrevoConfigured()) {
+                throw new NotificationDeliveryException(
+                        "Brevo n'est pas configuré. Définissez BREVO_API_KEY et BREVO_SENDER_EMAIL.");
+            }
+            sendBrevoEmail(config.getEmailRecipient(), "Rappel - 100% Réussite", message);
         }
         if (config.isDiscordEnabled()) {
-            executeDiscordSend(config.getDiscordWebhookUrl(), message);
+            sendDiscordMessage(config.getDiscordWebhookUrl(), message);
         }
     }
 
     @Override
-    public void sendTestSms(String user, String apiKey) {
-        if (isFakeFreeMobile(user, apiKey)) {
-            log.info("[SIMULATION FREE MOBILE] SMS de test envoyé.");
-            return;
+    public void sendTestEmail(String recipient) {
+        if (!isBrevoConfigured()) {
+            throw new NotificationDeliveryException(
+                    "Brevo n'est pas configuré. Définissez BREVO_API_KEY et BREVO_SENDER_EMAIL.");
         }
-        executeFreeMobileSend(user, apiKey, "Test réussi ! Votre application Ma journée d'étude est bien connectée à Free Mobile.");
+        sendBrevoEmail(recipient, "Test de configuration - 100% Réussite",
+                "Test réussi ! Votre application est bien connectée à Brevo.");
     }
 
     @Override
     public void sendTestDiscord(String webhookUrl) {
-        if (isFakeDiscordUrl(webhookUrl)) {
+        sendDiscordMessage(webhookUrl,
+                "✅ **Test réussi !** Votre application **100% Réussite** est bien connectée à ce salon Discord.");
+    }
+
+    private void sendBrevoEmail(String recipient, String subject, String message) {
+        Map<String, Object> payload = Map.of(
+                "sender", Map.of("name", senderName, "email", senderEmail),
+                "to", List.of(Map.of("email", recipient)),
+                "subject", subject,
+                "textContent", message
+        );
+
+        try {
+            restClient.post()
+                    .uri(BREVO_EMAIL_ENDPOINT)
+                    .header("api-key", brevoApiKey.trim())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, response) -> {
+                        throw new NotificationDeliveryException(
+                                "Brevo a refusé l'envoi de l'e-mail (HTTP "
+                                        + response.getStatusCode().value() + "). Vérifiez la clé API et l'expéditeur.");
+                    })
+                    .toBodilessEntity();
+            log.info("E-mail de notification envoyé via Brevo.");
+        } catch (RestClientException e) {
+            throw new NotificationDeliveryException("Impossible de joindre l'API Brevo.", e);
+        }
+    }
+
+    private void sendDiscordMessage(String webhookUrl, String message) {
+        if ("https://discord.com".equals(webhookUrl == null ? null : webhookUrl.trim())) {
             log.info("[SIMULATION DISCORD] Message de test envoyé.");
-            return;
-        }
-        executeDiscordSend(webhookUrl, "✅ **Test réussi !** Votre application **Ma journée d'étude** est bien connectée à ce salon Discord.");
-    }
-
-    private void executeFreeMobileSend(String user, String apiKey, String rawMessage) {
-        if (isFakeFreeMobile(user, apiKey)) {
-            log.info("[SIMULATION FREE MOBILE] SMS envoyé : {}", rawMessage);
-            return;
-        }
-
-        String encodedMsg = URLEncoder.encode(rawMessage, StandardCharsets.UTF_8);
-        freeMobileRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/sendmsg")
-                        .queryParam("user", user.trim())
-                        .queryParam("pass", apiKey.trim())
-                        .queryParam("msg", encodedMsg)
-                        .build(true))
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, (request, response) -> {
-                    int code = response.getStatusCode().value();
-                    throw new FreeMobileApiException(code, "Erreur API Free Mobile (HTTP " + code + ")");
-                })
-                .toBodilessEntity();
-    }
-
-    private void executeDiscordSend(String webhookUrl, String rawMessage) {
-        if (isFakeDiscordUrl(webhookUrl)) {
-            log.info("[SIMULATION DISCORD] Message envoyé : {}", rawMessage);
             return;
         }
 
         try {
-            Map<String, String> payload = Map.of("content", rawMessage);
-
-            genericRestClient.post()
+            restClient.post()
                     .uri(webhookUrl.trim())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
+                    .body(Map.of("content", message))
                     .retrieve()
                     .toBodilessEntity();
-
             log.info("Notification envoyée avec succès sur Discord.");
-        } catch (Exception e) {
-            throw new FreeMobileApiException(400, "URL Webhook Discord invalide ou inaccessible.");
+        } catch (RestClientException | IllegalArgumentException e) {
+            throw new NotificationDeliveryException("URL Webhook Discord invalide ou inaccessible.", e);
         }
     }
 
-    private boolean isFakeFreeMobile(String user, String apiKey) {
-        return user != null && apiKey != null
-                && "00000000".equals(user.trim())
-                && "TEST_KEY".equals(apiKey.trim());
-    }
-
-    private boolean isFakeDiscordUrl(String url) {
-        if (url == null) return false;
-        String cleanUrl = url.trim();
-        return cleanUrl.equals("https://discord.com")
-                || cleanUrl.equals("https://discord.com");
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 }

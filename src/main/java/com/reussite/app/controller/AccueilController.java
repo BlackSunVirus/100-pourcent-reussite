@@ -71,7 +71,7 @@ public class AccueilController {
         }
         boolean modification = syntheseService.syntheseDu(aujourdhui).isPresent();
         syntheseService.enregistrer(aujourdhui, form);
-        redirect.addFlashAttribute("message", modification
+        redirect.addFlashAttribute("successMessage", modification
                 ? "Ton bilan a été mis à jour."
                 : "Bilan enregistré, bonne soirée " + etudiantService.courant().getPrenom() + " !");
         return "redirect:/";
@@ -89,10 +89,12 @@ public class AccueilController {
         Map<?, ?> erreurs = (Map<?, ?>) model.getAttribute("erreurs");
 
         model.addAttribute("page", "aujourdhui");
+        model.addAttribute("etudiant", etudiant);
         model.addAttribute("prenom", etudiant.getPrenom());
         model.addAttribute("initiales", etudiant.getInitiales());
         model.addAttribute("heureRappel", HEURE.format(etudiant.getHeureSynthese()));
-        model.addAttribute("dateDuJour", DatesFr.jourLong(aujourdhui));
+        model.addAttribute("dateDuJour", aujourdhui);
+        model.addAttribute("dateDuJourTexte", DatesFr.jourLong(aujourdhui));
         model.addAttribute("jourCourt", DatesFr.jourNumero(aujourdhui));
         model.addAttribute("serie", syntheseService.serieDeSoirs(aujourdhui));
         model.addAttribute("dejaRempli", syntheseService.syntheseDu(aujourdhui).isPresent());

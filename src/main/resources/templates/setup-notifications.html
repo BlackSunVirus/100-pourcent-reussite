@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Configuration des notifications SMS</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Configuration des notifications</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         body {
@@ -141,7 +141,7 @@
                         </span>
                         <h1 class="h3 fw-bold text-dark mb-1">Configuration des notifications</h1>
                         <p class="text-muted mb-0">
-                            Choisissez Free Mobile, Discord, ou les deux canaux pour recevoir vos rappels.
+                            Choisissez l'e-mail via Brevo, Discord, ou les deux pour recevoir vos rappels.
                         </p>
                     </div>
 
@@ -168,6 +168,14 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                 </div>
 
+                <div th:unless="${brevoConfigured}"
+                     class="alert alert-warning rounded-3 shadow-sm"
+                     role="status">
+                    Pour utiliser Brevo, définissez les variables d'environnement
+                    <code>BREVO_API_KEY</code> et <code>BREVO_SENDER_EMAIL</code>, puis redémarrez l'application.
+                    La clé API n'est jamais saisie sur cette page ni enregistrée dans la configuration.
+                </div>
+
                 <div class="row g-4">
                     <section class="col-12 col-lg-7">
                         <div class="card card-modern h-100">
@@ -175,67 +183,45 @@
                                 <h2 class="h5 fw-bold text-dark mb-4">Canaux de notification</h2>
 
                                 <form th:object="${configDto}" method="post" novalidate>
-                                    <div id="freeCard" class="channel-card p-3 p-md-4 mb-3">
+                                    <div id="emailCard" class="channel-card p-3 p-md-4 mb-3">
                                         <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
                                             <div class="d-flex align-items-center gap-3">
-                                                <span class="channel-logo"><i class="bi bi-phone fs-5"></i></span>
+                                                <span class="channel-logo"><i class="bi bi-envelope-at fs-5"></i></span>
                                                 <div>
-                                                    <h3 class="h6 fw-bold mb-1">SMS Free Mobile</h3>
-                                                    <small class="text-muted">Recevez un SMS sur votre mobile.</small>
+                                                    <h3 class="h6 fw-bold mb-1">E-mail via Brevo</h3>
+                                                    <small class="text-muted">Recevez vos rappels dans votre boîte mail.</small>
                                                 </div>
                                             </div>
                                             <div class="form-check form-switch m-0">
                                                 <input class="form-check-input"
                                                        type="checkbox"
                                                        role="switch"
-                                                       id="freeMobileEnabled"
-                                                       th:field="*{freeMobileEnabled}">
-                                                <label class="visually-hidden" for="freeMobileEnabled">Activer Free Mobile</label>
+                                                       id="emailEnabled"
+                                                       th:field="*{emailEnabled}">
+                                                <label class="visually-hidden" for="emailEnabled">Activer les notifications e-mail</label>
                                             </div>
                                         </div>
 
-                                        <div id="freeFields">
+                                        <div id="emailFields">
                                             <div class="mb-3">
-                                                <label for="freeUser" class="form-label fw-semibold">Identifiant abonné</label>
+                                                <label for="emailRecipient" class="form-label fw-semibold">Adresse de destination</label>
                                                 <div class="input-group">
-                                                    <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-                                                    <input type="text"
-                                                           id="freeUser"
-                                                           th:field="*{freeUser}"
-                                                           maxlength="8"
-                                                           inputmode="numeric"
-                                                           pattern="[0-9]{8}"
-                                                           autocomplete="username"
+                                                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                                    <input type="email"
+                                                           id="emailRecipient"
+                                                           th:field="*{emailRecipient}"
                                                            class="form-control"
-                                                           placeholder="Ex. 12345678">
+                                                           maxlength="254"
+                                                           autocomplete="email"
+                                                           placeholder="vous@exemple.fr">
                                                 </div>
-                                                <div class="form-text">Votre identifiant numérique à 8 chiffres.</div>
-                                            </div>
-
-                                            <div class="mb-3">
-                                                <label for="freeApiKey" class="form-label fw-semibold">Clé d'identification</label>
-                                                <div class="input-group">
-                                                    <span class="input-group-text bg-light"><i class="bi bi-shield-lock"></i></span>
-                                                    <input type="password"
-                                                           id="freeApiKey"
-                                                           th:field="*{freeApiKey}"
-                                                           class="form-control"
-                                                           placeholder="Ex. aBcDeFgHiJkLmN"
-                                                           autocomplete="current-password">
-                                                    <button class="btn btn-outline-secondary"
-                                                            type="button"
-                                                            onclick="toggleApiKey()"
-                                                            title="Afficher ou masquer la clé"
-                                                            aria-label="Afficher ou masquer la clé">
-                                                        <i id="eyeIcon" class="bi bi-eye"></i>
-                                                    </button>
-                                                </div>
+                                                <div class="form-text">L'adresse d'expédition vérifiée se configure dans Brevo.</div>
                                             </div>
 
                                             <button type="submit"
-                                                    th:formaction="@{/setup-notifications/test-sms}"
+                                                    th:formaction="@{/setup-notifications/test-email}"
                                                     class="btn btn-outline-primary rounded-3">
-                                                <i class="bi bi-send me-1"></i> Tester Free Mobile
+                                                <i class="bi bi-send me-1"></i> Tester l'e-mail
                                             </button>
                                         </div>
                                     </div>
@@ -317,21 +303,17 @@
                             </div>
                             <h2 class="h5 fw-bold text-white mb-2">Configurer un canal</h2>
                             <p class="text-white-50 small mb-4">
-                                Activez au moins Free Mobile ou Discord pour recevoir les notifications.
+                                Activez au moins l'e-mail ou Discord pour recevoir les notifications.
                             </p>
 
                             <ol class="list-unstyled d-flex flex-column gap-3 small mb-4">
                                 <li class="d-flex align-items-start gap-3">
                                     <span class="step-badge">1</span>
-                                    <span>
-                                        Pour SMS : connectez-vous à
-                                        <a href="https://mobile.free.fr/account/" target="_blank" rel="noopener noreferrer"
-                                           class="fw-semibold text-decoration-underline">l'Espace Abonné Free Mobile</a>.
-                                    </span>
+                                    <span>Dans Brevo, créez une clé API et vérifiez l'adresse d'expédition de votre compte.</span>
                                 </li>
                                 <li class="d-flex align-items-start gap-3">
                                     <span class="step-badge">2</span>
-                                    <span>Activez <strong>Notifications SMS</strong>, puis récupérez votre identifiant et votre clé API.</span>
+                                    <span>Définissez <code>BREVO_API_KEY</code> et <code>BREVO_SENDER_EMAIL</code> dans les variables d'environnement Windows.</span>
                                 </li>
                                 <li class="d-flex align-items-start gap-3">
                                     <span class="step-badge">3</span>
@@ -341,7 +323,7 @@
 
                             <div class="mt-auto alert alert-dark bg-black bg-opacity-25 border-0 text-white-50 small mb-0">
                                 <i class="bi bi-shield-check text-success me-1"></i>
-                                Vos identifiants restent enregistrés localement sur cet ordinateur.
+                                La clé Brevo reste hors du projet et de la configuration locale.
                             </div>
                         </div>
                     </aside>
@@ -351,29 +333,20 @@
     </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/webjars/bootstrap/5.3.8/js/bootstrap.bundle.min.js}"></script>
 <script>
-    function toggleApiKey() {
-        const input = document.getElementById("freeApiKey");
-        const icon = document.getElementById("eyeIcon");
-        const showing = input.type === "text";
-
-        input.type = showing ? "password" : "text";
-        icon.className = showing ? "bi bi-eye" : "bi bi-eye-slash";
-    }
-
     function updateChannelVisibility() {
-        const freeEnabled = document.getElementById("freeMobileEnabled").checked;
+        const emailEnabled = document.getElementById("emailEnabled").checked;
         const discordEnabled = document.getElementById("discordEnabled").checked;
 
-        document.getElementById("freeCard").classList.toggle("is-enabled", freeEnabled);
+        document.getElementById("emailCard").classList.toggle("is-enabled", emailEnabled);
         document.getElementById("discordCard").classList.toggle("is-enabled", discordEnabled);
-        document.getElementById("freeFields").hidden = !freeEnabled;
+        document.getElementById("emailFields").hidden = !emailEnabled;
         document.getElementById("discordFields").hidden = !discordEnabled;
     }
 
 
-    document.getElementById("freeMobileEnabled").addEventListener("change", updateChannelVisibility);
+    document.getElementById("emailEnabled").addEventListener("change", updateChannelVisibility);
     document.getElementById("discordEnabled").addEventListener("change", updateChannelVisibility);
     updateChannelVisibility();
 </script>
