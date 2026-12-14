@@ -1,6 +1,5 @@
 package com.reussite.app.scheduler;
 
-
 import com.reussite.app.service.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

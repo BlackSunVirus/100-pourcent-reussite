@@ -6,10 +6,8 @@ import java.util.List;
 
 import jakarta.persistence.*;
 
-/**
- * ETUDIANT (id_etudiant, prenom, email, heure_synthese).
- * Application mono-utilisateur sans compte : une seule ligne.
- */
+/// ETUDIANT (id\_etudiant, prenom, email, heure\_synthese).
+/// Application mono-utilisateur sans compte : une seule ligne.
 @Entity
 @Table(name = "etudiant")
 public class Etudiant {
@@ -25,11 +23,15 @@ public class Etudiant {
     @Column(length = 120)
     private String email;
 
-    /** Heure du rappel du soir (pastille "Rappel a 21:00"). */
+    /**
+     * Heure du rappel du soir (pastille "Rappel à 21:00").
+     */
     @Column(name = "heure_synthese", nullable = false)
     private LocalTime heureSynthese;
 
-    /** Effectuer : un etudiant effectue 0,n syntheses. */
+    /**
+     * Effectuer : un étudiant effectue 0,n syntheses.
+     */
     @OneToMany(mappedBy = "etudiant")
     private List<Synthese> syntheses = new ArrayList<>();
 
@@ -43,17 +45,42 @@ public class Etudiant {
         this.heureSynthese = heureSynthese;
     }
 
-    /** Initiale affichee dans la pastille en haut a droite. */
+    /**
+     * Initiale affichée dans la pastille en haut a droite.
+     */
     public String getInitiales() {
         return prenom == null || prenom.isBlank() ? "?" : prenom.substring(0, 1).toUpperCase();
     }
 
-    public Long getId() { return id; }
-    public String getPrenom() { return prenom; }
-    public void setPrenom(String prenom) { this.prenom = prenom; }
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-    public LocalTime getHeureSynthese() { return heureSynthese; }
-    public void setHeureSynthese(LocalTime heureSynthese) { this.heureSynthese = heureSynthese; }
-    public List<Synthese> getSyntheses() { return syntheses; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getPrenom() {
+        return prenom;
+    }
+
+    public void setPrenom(String prenom) {
+        this.prenom = prenom;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public LocalTime getHeureSynthese() {
+        return heureSynthese;
+    }
+
+    public void setHeureSynthese(LocalTime heureSynthese) {
+        this.heureSynthese = heureSynthese;
+    }
+
+    public List<Synthese> getSyntheses() {
+        return syntheses;
+    }
 }

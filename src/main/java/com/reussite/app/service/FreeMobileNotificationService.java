@@ -82,11 +82,16 @@ public class FreeMobileNotificationService implements NotificationService {
 
     private FreeMobileApiException mapFreeMobileError(int statusCode) {
         return switch (statusCode) {
-            case 400 -> new FreeMobileApiException(400, "Un des paramètres obligatoires est manquant (identifiant, clé ou message).");
-            case 402 -> new FreeMobileApiException(402, "Trop de SMS ont été envoyés en trop peu de temps. Réessayez plus tard.");
-            case 403 -> new FreeMobileApiException(403, "Accès refusé : vérifiez votre identifiant, votre clé API ou activez l'option 'Notifications par SMS' dans votre Espace Abonné Free.");
-            case 500 -> new FreeMobileApiException(500, "Erreur interne côté serveur Free Mobile. Réessayez ultérieurement.");
-            default -> new FreeMobileApiException(statusCode, "Erreur inattendue de l'API Free Mobile (HTTP " + statusCode + ").");
+            case 400 ->
+                    new FreeMobileApiException(400, "Un des paramètres obligatoires est manquant (identifiant, clé ou message).");
+            case 402 ->
+                    new FreeMobileApiException(402, "Trop de SMS ont été envoyés en trop peu de temps. Réessayez plus tard.");
+            case 403 ->
+                    new FreeMobileApiException(403, "Accès refusé : vérifiez votre identifiant, votre clé API ou activez l'option 'Notifications par SMS' dans votre Espace Abonné Free.");
+            case 500 ->
+                    new FreeMobileApiException(500, "Erreur interne côté serveur Free Mobile. Réessayez ultérieurement.");
+            default ->
+                    new FreeMobileApiException(statusCode, "Erreur inattendue de l'API Free Mobile (HTTP " + statusCode + ").");
         };
     }
 }

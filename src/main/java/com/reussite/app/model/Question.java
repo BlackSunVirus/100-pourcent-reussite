@@ -4,10 +4,10 @@ import jakarta.persistence.*;
 
 /**
  * QUESTION (id_question, libelle, ordre, active, type).
- * Regle 2 : questions predefinies ; on ne modifie pas une question, on la desactive (active = faux).
- *
- * "type" n'apparait pas dans le MCD mais il est necessaire pour savoir quel champ afficher
- * (texte, ajout de taches, echelle 1 a 5, duree), comme sur la maquette Reglages.
+ * Règle 2 : questions prédéfinies ; on ne modifie pas une question, on la désactive (active = faux).
+ * <p>
+ * "type" n'apparait pas dans le MCD, mais il est nécessaire pour savoir quel champ afficher
+ * (texte, ajout de taches, echelle 1 à 5, duree), comme sur la maquette Réglages.
  */
 @Entity
 @Table(name = "question")
@@ -41,11 +41,31 @@ public class Question {
         this.ordre = ordre;
     }
 
-    public Long getId() { return id; }
-    public String getLibelle() { return libelle; }
-    public int getOrdre() { return ordre; }
-    public void setOrdre(int ordre) { this.ordre = ordre; }
-    public boolean isActive() { return active; }
-    public void setActive(boolean active) { this.active = active; }
-    public TypeQuestion getType() { return type; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getLibelle() {
+        return libelle;
+    }
+
+    public int getOrdre() {
+        return ordre;
+    }
+
+    public void setOrdre(int ordre) {
+        this.ordre = ordre;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public TypeQuestion getType() {
+        return type;
+    }
 }

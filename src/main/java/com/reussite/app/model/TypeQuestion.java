@@ -1,7 +1,7 @@
 package com.reussite.app.model;
 
 /**
- * Type de reponse attendu pour une question du bilan (colonne de droite dans Reglages > Questions du bilan).
+ * Type de réponse attendue pour une question du bilan (colonne de droite dans Réglages > Questions du bilan).
  */
 public enum TypeQuestion {
     TEXTE("Texte"),
@@ -15,5 +15,7 @@ public enum TypeQuestion {
         this.libelle = libelle;
     }
 
-    public String getLibelle() { return libelle; }
+    public String getLibelle() {
+        return libelle;
+    }
 }

@@ -13,7 +13,6 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.reussite.app.dto.SyntheseForm;
 import com.reussite.app.model.Question;
 import com.reussite.app.model.Reponse;
@@ -27,7 +26,9 @@ import com.reussite.app.repository.TacheRepository;
 @Service
 public class SyntheseService {
 
-    /** Cle des erreurs qui ne concernent pas une question precise. */
+    /**
+     * Clé des erreurs qui ne concernent pas une question précise.
+     */
     public static final Long ERREUR_GENERALE = 0L;
 
     private static final int TEXTE_MAX = 2000;
@@ -54,7 +55,9 @@ public class SyntheseService {
         return syntheses.findByDateSynthese(date);
     }
 
-    /** Formulaire pre-rempli avec la synthese du jour si elle existe deja (pour la modifier). */
+    /**
+     * Formulaire prérempli avec la synthèse du jour si elle existe déjà (pour la modifier).
+     */
     @Transactional(readOnly = true)
     public SyntheseForm formulairePour(LocalDate date) {
         SyntheseForm form = new SyntheseForm();
@@ -70,7 +73,8 @@ public class SyntheseService {
     }
 
     /**
-     * Verifie les reponses aux questions posees.
+     * Vérifie les réponses aux questions posées.
+     *
      * @return message d'erreur par id de question (ERREUR_GENERALE pour le formulaire entier) ; vide si tout va bien
      */
     public Map<Long, String> verifier(SyntheseForm form, List<Question> questions) {
@@ -83,7 +87,8 @@ public class SyntheseService {
                     String l = nettoyer(t);
                     if (l == null) continue;
                     auMoinsUneReponse = true;
-                    if (l.length() > TACHE_MAX) erreurs.put(q.getId(), "Une tâche fait " + TACHE_MAX + " caractères maximum.");
+                    if (l.length() > TACHE_MAX)
+                        erreurs.put(q.getId(), "Une tâche fait " + TACHE_MAX + " caractères maximum.");
                 }
                 continue;
             }
@@ -100,9 +105,11 @@ public class SyntheseService {
                 }
                 case DUREE -> {
                     Integer n = entier(valeur);
-                    if (n == null || n < 0 || n > DUREE_MAX_MINUTES) erreurs.put(q.getId(), "Indique un nombre de minutes entre 0 et " + DUREE_MAX_MINUTES + ".");
+                    if (n == null || n < 0 || n > DUREE_MAX_MINUTES)
+                        erreurs.put(q.getId(), "Indique un nombre de minutes entre 0 et " + DUREE_MAX_MINUTES + ".");
                 }
-                default -> { }
+                default -> {
+                }
             }
         }
         if (!auMoinsUneReponse) {
@@ -112,12 +119,12 @@ public class SyntheseService {
     }
 
     /**
-     * Cree ou met a jour la synthese du jour, a partir des questions actives.
-     * - Regle 1 : une seule synthese par jour.
-     * - Regle 3 : une reponse (REPONDRE) par question active ; contenu null si laissee vide.
-     *   Les reponses a des questions desactivees depuis ne sont pas touchees.
-     * - Regle 4 : les taches a reviser sont creees rattachees a cette synthese. En modification,
-     *   les taches encore ouvertes retirees du formulaire sont supprimees ; les autres ne bougent pas.
+     * Créé ou met à jour la synthèse du jour, à partir des questions actives.
+     * - Règle 1 : une seule synthèse par jour.
+     * - Règle 3 : une réponse (REPONDRE) par question active ; contenu null si elle est laissée vide.
+     * Les réponses a des questions désactivées depuis ne sont pas touchées.
+     * - Règle 4 : les tâches à reviser sont créées rattachées à cette synthèse. En modification,
+     * les tâches encore ouvertes retirées du formulaire sont supprimées ; les autres ne bougent pas.
      */
     @Transactional
     public Synthese enregistrer(LocalDate date, SyntheseForm form) {
@@ -165,7 +172,9 @@ public class SyntheseService {
         }
     }
 
-    /** Nombre de soirs d'affilee avec une synthese (on part d'aujourd'hui, ou d'hier si pas encore remplie). */
+    /**
+     * Nombre de soirs d'affilée avec une synthèse (on part d'aujourd'hui, ou d'hier si pas encore remplie).
+     */
     @Transactional(readOnly = true)
     public int serieDeSoirs(LocalDate aujourdhui) {
         LocalDate jour = syntheses.existsByDateSynthese(aujourdhui) ? aujourdhui : aujourdhui.minusDays(1);

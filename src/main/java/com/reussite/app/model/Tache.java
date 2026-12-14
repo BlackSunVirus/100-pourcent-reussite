@@ -5,9 +5,9 @@ import java.time.LocalDate;
 import jakarta.persistence.*;
 
 /**
- * TACHE (id_tache, libelle, description, date_creation, date_echeance, statut, date_realisation, #id_synthese).
- * Regle 4 : toute tache est creee pendant une synthese (GENERER 1,1).
- * Regle 5 : date_realisation renseignee si et seulement si statut = REALISEE.
+ * TACHE (id_tache, libelle, description, date_creation, date_échéance, statut, date_realisation, #id_synthese).
+ * Règle 4 : toute tâche est créée pendant une synthese (GENERER 1,1).
+ * Règle 5 : date_realisation renseignée si et seulement si statut = REALISEE.
  */
 @Entity
 @Table(name = "tache")
@@ -51,13 +51,17 @@ public class Tache {
         this.dateCreation = synthese.getDateSynthese();
     }
 
-    /** Passe la tache a "realisee" ce jour-la. */
+    /**
+     * Passe la tâche à "realisee" ce jour-là.
+     */
     public void realiser(LocalDate jour) {
         this.statut = StatutTache.REALISEE;
         this.dateRealisation = jour;
     }
 
-    /** Change le statut en respectant la regle 5. */
+    /**
+     * Change le statut en respectant la règle 5.
+     */
     public void changerStatut(StatutTache nouveau, LocalDate jour) {
         if (nouveau == StatutTache.REALISEE) {
             realiser(jour);
@@ -71,15 +75,47 @@ public class Tache {
         return statut == StatutTache.REALISEE;
     }
 
-    public Long getId() { return id; }
-    public String getLibelle() { return libelle; }
-    public void setLibelle(String libelle) { this.libelle = libelle; }
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-    public LocalDate getDateCreation() { return dateCreation; }
-    public LocalDate getDateEcheance() { return dateEcheance; }
-    public void setDateEcheance(LocalDate dateEcheance) { this.dateEcheance = dateEcheance; }
-    public StatutTache getStatut() { return statut; }
-    public LocalDate getDateRealisation() { return dateRealisation; }
-    public Synthese getSynthese() { return synthese; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getLibelle() {
+        return libelle;
+    }
+
+    public void setLibelle(String libelle) {
+        this.libelle = libelle;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public LocalDate getDateCreation() {
+        return dateCreation;
+    }
+
+    public LocalDate getDateEcheance() {
+        return dateEcheance;
+    }
+
+    public void setDateEcheance(LocalDate dateEcheance) {
+        this.dateEcheance = dateEcheance;
+    }
+
+    public StatutTache getStatut() {
+        return statut;
+    }
+
+    public LocalDate getDateRealisation() {
+        return dateRealisation;
+    }
+
+    public Synthese getSynthese() {
+        return synthese;
+    }
 }

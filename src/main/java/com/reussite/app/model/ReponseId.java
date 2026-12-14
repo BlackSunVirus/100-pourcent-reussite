@@ -6,7 +6,7 @@ import java.util.Objects;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
-/** Cle de REPONDRE : (id_synthese, id_question). */
+/** Clé de REPONDRE : (id_synthese, id_question). */
 @Embeddable
 public class ReponseId implements Serializable {
 

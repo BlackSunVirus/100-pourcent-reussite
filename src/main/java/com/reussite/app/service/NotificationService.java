@@ -8,6 +8,7 @@ public interface NotificationService {
 
     /**
      * Envoie un SMS avec les identifiants enregistrés en base de données.
+     *
      * @param message Texte du SMS (encodé automatiquement en UTF-8).
      */
     void sendNotification(String message);
