@@ -25,7 +25,7 @@ import com.reussite.app.service.SyntheseService;
 import com.reussite.app.service.TacheService;
 
 /**
- * Page d'accueil "Aujourd'hui" : bilan du soir (synthese, questions actives choisies dans
+ * Page d'accueil "Aujourd'hui" : bilan du soir (synthèse, questions actives choisies dans
  * les Réglages), tâches à réviser et semaine.
  */
 @Controller
