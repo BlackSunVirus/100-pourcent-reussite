@@ -1,43 +1,32 @@
 package com.reussite.app.model;
 
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "notification_config")
 public class NotificationConfig {
 
-    // Singleton en base : on utilise toujours l'ID 1L
-    @Id
-    private Long id = 1L;
-
-    @Column(nullable = false)
+    private boolean freeMobileEnabled;
     private String freeUser;
-
-    @Column(nullable = false)
     private String freeApiKey;
+
+    private boolean discordEnabled;
+    private String discordWebhookUrl;
 
     private boolean autoStartEnabled;
 
     public NotificationConfig() {
     }
 
-    public NotificationConfig(String freeUser, String freeApiKey, boolean autoStartEnabled) {
-        this.id = 1L;
-        this.freeUser = freeUser;
-        this.freeApiKey = freeApiKey;
-        this.autoStartEnabled = autoStartEnabled;
+    public boolean isAtLeastOneChannelConfigured() {
+        boolean freeOk = freeMobileEnabled && freeUser != null && !freeUser.isBlank() && freeApiKey != null && !freeApiKey.isBlank();
+        boolean discordOk = discordEnabled && discordWebhookUrl != null && !discordWebhookUrl.isBlank();
+        return freeOk || discordOk;
     }
 
-    public Long getId() {
-        return id;
+    // Getters et Setters identiques
+    public boolean isFreeMobileEnabled() {
+        return freeMobileEnabled;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setFreeMobileEnabled(boolean freeMobileEnabled) {
+        this.freeMobileEnabled = freeMobileEnabled;
     }
 
     public String getFreeUser() {
@@ -54,6 +43,22 @@ public class NotificationConfig {
 
     public void setFreeApiKey(String freeApiKey) {
         this.freeApiKey = freeApiKey;
+    }
+
+    public boolean isDiscordEnabled() {
+        return discordEnabled;
+    }
+
+    public void setDiscordEnabled(boolean discordEnabled) {
+        this.discordEnabled = discordEnabled;
+    }
+
+    public String getDiscordWebhookUrl() {
+        return discordWebhookUrl;
+    }
+
+    public void setDiscordWebhookUrl(String discordWebhookUrl) {
+        this.discordWebhookUrl = discordWebhookUrl;
     }
 
     public boolean isAutoStartEnabled() {
