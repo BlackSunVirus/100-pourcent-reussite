@@ -10,9 +10,8 @@
         body {
             min-height: 100vh;
             margin: 0;
-            background:
-                radial-gradient(circle at top left, rgba(99, 102, 241, 0.11), transparent 28rem),
-                #f4f6f9;
+            background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.11), transparent 28rem),
+            #f4f6f9;
             color: #1f2937;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
@@ -189,7 +188,8 @@
                                                 <span class="channel-logo"><i class="bi bi-envelope-at fs-5"></i></span>
                                                 <div>
                                                     <h3 class="h6 fw-bold mb-1">E-mail via Brevo</h3>
-                                                    <small class="text-muted">Recevez vos rappels dans votre boîte mail.</small>
+                                                    <small class="text-muted">Recevez vos rappels dans votre boîte
+                                                        mail.</small>
                                                 </div>
                                             </div>
                                             <div class="form-check form-switch m-0">
@@ -198,15 +198,18 @@
                                                        role="switch"
                                                        id="emailEnabled"
                                                        th:field="*{emailEnabled}">
-                                                <label class="visually-hidden" for="emailEnabled">Activer les notifications e-mail</label>
+                                                <label class="visually-hidden" for="emailEnabled">Activer les
+                                                    notifications e-mail</label>
                                             </div>
                                         </div>
 
                                         <div id="emailFields">
                                             <div class="mb-3">
-                                                <label for="emailRecipient" class="form-label fw-semibold">Adresse de destination</label>
+                                                <label for="emailRecipient" class="form-label fw-semibold">Adresse de
+                                                    destination</label>
                                                 <div class="input-group">
-                                                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                                    <span class="input-group-text bg-light"><i
+                                                            class="bi bi-envelope"></i></span>
                                                     <input type="email"
                                                            id="emailRecipient"
                                                            th:field="*{emailRecipient}"
@@ -215,7 +218,9 @@
                                                            autocomplete="email"
                                                            placeholder="vous@exemple.fr">
                                                 </div>
-                                                <div class="form-text">L'adresse d'expédition vérifiée se configure dans Brevo.</div>
+                                                <div class="form-text">L'adresse d'expédition vérifiée se configure dans
+                                                    Brevo.
+                                                </div>
                                             </div>
 
                                             <button type="submit"
@@ -229,10 +234,12 @@
                                     <div id="discordCard" class="channel-card p-3 p-md-4 mb-4">
                                         <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
                                             <div class="d-flex align-items-center gap-3">
-                                                <span class="channel-logo discord-logo"><i class="bi bi-discord fs-5"></i></span>
+                                                <span class="channel-logo discord-logo"><i
+                                                        class="bi bi-discord fs-5"></i></span>
                                                 <div>
                                                     <h3 class="h6 fw-bold mb-1">Discord</h3>
-                                                    <small class="text-muted">Envoyez les rappels dans un salon Discord.</small>
+                                                    <small class="text-muted">Envoyez les rappels dans un salon
+                                                        Discord.</small>
                                                 </div>
                                             </div>
                                             <div class="form-check form-switch m-0">
@@ -241,15 +248,18 @@
                                                        role="switch"
                                                        id="discordEnabled"
                                                        th:field="*{discordEnabled}">
-                                                <label class="visually-hidden" for="discordEnabled">Activer Discord</label>
+                                                <label class="visually-hidden" for="discordEnabled">Activer
+                                                    Discord</label>
                                             </div>
                                         </div>
 
                                         <div id="discordFields">
                                             <div class="mb-3">
-                                                <label for="discordWebhookUrl" class="form-label fw-semibold">URL du webhook Discord</label>
+                                                <label for="discordWebhookUrl" class="form-label fw-semibold">URL du
+                                                    webhook Discord</label>
                                                 <div class="input-group">
-                                                    <span class="input-group-text bg-light"><i class="bi bi-link-45deg"></i></span>
+                                                    <span class="input-group-text bg-light"><i
+                                                            class="bi bi-link-45deg"></i></span>
                                                     <input type="url"
                                                            id="discordWebhookUrl"
                                                            th:field="*{discordWebhookUrl}"
@@ -257,7 +267,9 @@
                                                            maxlength="500"
                                                            placeholder="https://discord.com/api/webhooks/...">
                                                 </div>
-                                                <div class="form-text">Créez un webhook dans les paramètres d'un salon Discord.</div>
+                                                <div class="form-text">Créez un webhook dans les paramètres d'un salon
+                                                    Discord.
+                                                </div>
                                             </div>
 
                                             <button type="submit"
@@ -280,7 +292,8 @@
                                             </label>
                                         </div>
                                         <small class="text-muted d-block">
-                                            Recommandé pour envoyer les rappels en arrière-plan après un redémarrage du PC.
+                                            Recommandé pour envoyer les rappels en arrière-plan après un redémarrage du
+                                            PC.
                                         </small>
                                     </div>
 
