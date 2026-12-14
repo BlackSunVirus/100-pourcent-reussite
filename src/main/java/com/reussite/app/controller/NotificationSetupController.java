@@ -1,15 +1,13 @@
 package com.reussite.app.controller;
 
-import com.reussite.app.dto.FreeMobileConfigDto;
+import com.reussite.app.dto.NotificationConfigDto;
 import com.reussite.app.exception.FreeMobileApiException;
 import com.reussite.app.model.NotificationConfig;
 import com.reussite.app.repository.NotificationConfigRepository;
 import com.reussite.app.service.NotificationService;
 import com.reussite.app.service.WindowsDesktopService;
-import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,62 +33,91 @@ public class NotificationSetupController {
     @GetMapping
     public String showSetupForm(Model model) {
         if (!model.containsAttribute("configDto")) {
-            FreeMobileConfigDto dto = configRepository.findById(1L)
+            NotificationConfigDto dto = configRepository.findConfig()
                     .map(c -> {
-                        FreeMobileConfigDto existing = new FreeMobileConfigDto();
+                        NotificationConfigDto existing = new NotificationConfigDto();
+                        existing.setFreeMobileEnabled(c.isFreeMobileEnabled());
                         existing.setFreeUser(c.getFreeUser());
                         existing.setFreeApiKey(c.getFreeApiKey());
+                        existing.setDiscordEnabled(c.isDiscordEnabled());
+                        existing.setDiscordWebhookUrl(c.getDiscordWebhookUrl());
                         existing.setAutoStartWindows(c.isAutoStartEnabled());
                         return existing;
                     })
-                    .orElse(new FreeMobileConfigDto());
+                    .orElse(new NotificationConfigDto());
             model.addAttribute("configDto", dto);
         }
         model.addAttribute("isConfigured", notificationService.isConfigured());
         return "setup-notifications";
     }
 
-    @PostMapping("/test")
-    public String testSms(@Valid @ModelAttribute("configDto") FreeMobileConfigDto configDto,
-                          BindingResult bindingResult,
-                          Model model) {
-        model.addAttribute("isConfigured", notificationService.isConfigured());
 
-        if (bindingResult.hasErrors()) {
+    @PostMapping("/test-sms")
+    public String testSms(@ModelAttribute("configDto") NotificationConfigDto configDto, Model model) {
+        model.addAttribute("isConfigured", notificationService.isConfigured());
+        if (configDto.getFreeUser() == null || configDto.getFreeUser().isBlank() ||
+                configDto.getFreeApiKey() == null || configDto.getFreeApiKey().isBlank()) {
+            model.addAttribute("errorMessage", "Veuillez renseigner l'identifiant et la clé Free Mobile avant de tester.");
             return "setup-notifications";
         }
 
         try {
             notificationService.sendTestSms(configDto.getFreeUser(), configDto.getFreeApiKey());
-            model.addAttribute("successMessage", "SMS de test envoyé ! Vérifiez votre téléphone puis cliquez sur Enregistrer.");
+            model.addAttribute("successMessage", "SMS de test envoyé ! N'oubliez pas d'enregistrer.");
         } catch (FreeMobileApiException e) {
-            model.addAttribute("errorMessage", "Échec du test (Code " + e.getStatusCode() + ") : " + e.getMessage());
+            model.addAttribute("errorMessage", e.getMessage());
+        }
+        return "setup-notifications";
+    }
+
+    @PostMapping("/test-discord")
+    public String testDiscord(@ModelAttribute("configDto") NotificationConfigDto configDto, Model model) {
+        model.addAttribute("isConfigured", notificationService.isConfigured());
+        if (configDto.getDiscordWebhookUrl() == null || configDto.getDiscordWebhookUrl().isBlank()) {
+            model.addAttribute("errorMessage", "Veuillez renseigner l'URL du Webhook Discord avant de tester.");
+            return "setup-notifications";
         }
 
+        try {
+            notificationService.sendTestDiscord(configDto.getDiscordWebhookUrl());
+            model.addAttribute("successMessage", "Message de test envoyé sur Discord ! N'oubliez pas d'enregistrer.");
+        } catch (FreeMobileApiException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+        }
         return "setup-notifications";
     }
 
     @PostMapping("/save")
-    public String saveConfig(@Valid @ModelAttribute("configDto") FreeMobileConfigDto configDto,
-                             BindingResult bindingResult,
+    public String saveConfig(@ModelAttribute("configDto") NotificationConfigDto configDto,
                              RedirectAttributes redirectAttributes,
                              Model model) {
-        if (bindingResult.hasErrors()) {
+        boolean freeValid = configDto.isFreeMobileEnabled()
+                && configDto.getFreeUser() != null && !configDto.getFreeUser().isBlank()
+                && configDto.getFreeApiKey() != null && !configDto.getFreeApiKey().isBlank();
+
+        boolean discordValid = configDto.isDiscordEnabled()
+                && configDto.getDiscordWebhookUrl() != null && !configDto.getDiscordWebhookUrl().isBlank();
+
+        if (!freeValid && !discordValid) {
             model.addAttribute("isConfigured", notificationService.isConfigured());
+            model.addAttribute("errorMessage", "Veuillez activer et remplir correctement au moins un canal (Free Mobile ou Discord).");
             return "setup-notifications";
         }
 
-        NotificationConfig entity = new NotificationConfig(
-                configDto.getFreeUser().trim(),
-                configDto.getFreeApiKey().trim(),
-                configDto.isAutoStartWindows()
-        );
+        NotificationConfig entity = new NotificationConfig();
+        entity.setFreeMobileEnabled(freeValid);
+        entity.setFreeUser(configDto.getFreeUser() != null ? configDto.getFreeUser().trim() : null);
+        entity.setFreeApiKey(configDto.getFreeApiKey() != null ? configDto.getFreeApiKey().trim() : null);
+
+        entity.setDiscordEnabled(discordValid);
+        entity.setDiscordWebhookUrl(configDto.getDiscordWebhookUrl() != null ? configDto.getDiscordWebhookUrl().trim() : null);
+
+        entity.setAutoStartEnabled(configDto.isAutoStartWindows());
         configRepository.save(entity);
 
-        // Applique le paramètre de démarrage automatique Windows
         windowsDesktopService.configureWindowsAutoStart(configDto.isAutoStartWindows());
 
-        redirectAttributes.addFlashAttribute("successMessage", "Configuration SMS enregistrée avec succès !");
+        redirectAttributes.addFlashAttribute("successMessage", "Configuration enregistrée avec succès !");
         return "redirect:/";
     }
 }
