@@ -21,4 +21,6 @@ public interface NotificationService {
      * Vérifie si la configuration SMS est présente en base.
      */
     boolean isConfigured();
+
+    void sendTestDiscord(String webhookUrl);
 }
