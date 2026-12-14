@@ -25,12 +25,15 @@
             <div class="cal-head">
                 <a class="icon-btn" style="display:grid;place-items:center;text-decoration:none;color:inherit"
                    th:href="@{/historique(mois=${moisPrecedent})}" aria-label="Mois précédent">‹</a>
-                <h2 id="cal-t" style="font-size:17px" th:text="${#strings.capitalize(#temporals.format(moisAffiche.atDay(1), 'MMMM yyyy'))}">Décembre 2026</h2>
+                <h2 id="cal-t" style="font-size:17px"
+                    th:text="${#strings.capitalize(#temporals.format(moisAffiche.atDay(1), 'MMMM yyyy'))}">Décembre
+                    2026</h2>
                 <a class="icon-btn" style="display:grid;place-items:center;text-decoration:none;color:inherit"
                    th:href="@{/historique(mois=${moisSuivant})}" aria-label="Mois suivant">›</a>
             </div>
             <div class="cal">
-                <span class="wd">L</span><span class="wd">M</span><span class="wd">M</span><span class="wd">J</span><span class="wd">V</span><span class="wd">S</span><span class="wd">D</span>
+                <span class="wd">L</span><span class="wd">M</span><span class="wd">M</span><span
+                    class="wd">J</span><span class="wd">V</span><span class="wd">S</span><span class="wd">D</span>
                 <th:block th:each="d : ${calendrier}">
                     <!-- case vide avant le 1er du mois -->
                     <span th:if="${d == null}" aria-hidden="true"></span>
@@ -55,12 +58,14 @@
 
         <!-- ===== Détail du jour choisi ===== -->
         <section class="card" style="flex:2 1 520px;min-width:0" aria-labelledby="day-t">
-            <h2 id="day-t" th:text="'Bilan du ' + ${#temporals.format(dateSelectionnee, 'EEEE d MMMM')}">Bilan du lundi 7 décembre</h2>
+            <h2 id="day-t" th:text="'Bilan du ' + ${#temporals.format(dateSelectionnee, 'EEEE d MMMM')}">Bilan du lundi
+                7 décembre</h2>
 
             <p class="small" th:if="${synthese == null}" style="margin-top:12px">Pas de bilan ce jour-là.</p>
 
             <th:block th:if="${synthese != null}">
-                <p class="small" th:text="'Validé à ' + ${#temporals.format(synthese.heureValidation, 'HH:mm')}">Validé à 21:14</p>
+                <p class="small" th:text="'Validé à ' + ${#temporals.format(synthese.heureValidation, 'HH:mm')}">Validé
+                    à 21:14</p>
                 <div class="stack" style="margin-top:16px;gap:16px">
                     <div class="answer" th:each="r : ${synthese.reponses}">
                         <span class="tag tag--day" th:text="${r.question.libelle}" style="width:200px;text-align:left">Qu'as-tu fait aujourd'hui ?</span>
