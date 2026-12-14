@@ -3,10 +3,11 @@
 <!--
   Page « Réglages » (GET /reglages).
   Variables attendues : voir LISEZMOI.md (etudiant, questions, successMessage, errorMessage).
+  Onglet Notifications (?onglet=notifications) : onglet, configDto, isConfigured, brevoConfigured.
 -->
 <head th:replace="~{fragments/layout :: head('Réglages')}">
     <meta charset="UTF-8">
-    <title>Réglages</title>
+    <title>Paramètre</title>
     <link rel="stylesheet" href="../static/css/style.css">
 </head>
 <body>
@@ -14,60 +15,153 @@
 
 <main class="page page--narrow">
     <div class="page-title">
-        <h1>Réglages</h1>
+        <h1>Paramètre</h1>
         <p>Ton profil, l'heure du rappel et les questions du bilan.</p>
     </div>
 
     <th:block th:replace="~{fragments/layout :: messages}"></th:block>
 
-    <!-- ===== ETUDIANT : prenom, email, heure_synthese ===== -->
-    <section class="card" aria-labelledby="acc-t">
-        <h2 id="acc-t" style="font-size:18px;margin-bottom:16px">Mon profil et rappel du soir</h2>
-        <form th:action="@{/reglages}" th:object="${etudiant}" method="post">
-            <div class="form-grid">
-                <div class="field">
-                    <label for="prenom">Prénom</label>
-                    <input type="text" th:field="*{prenom}" id="prenom" maxlength="50" required>
-                    <div class="error" th:if="${#fields.hasErrors('prenom')}" th:errors="*{prenom}"></div>
-                </div>
-                <div class="field">
-                    <label for="email">E-mail</label>
-                    <input type="email" th:field="*{email}" id="email" maxlength="100">
-                    <div class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
-                </div>
-                <div class="field">
-                    <label for="heureSynthese">Heure du rappel</label>
-                    <input type="time" th:field="*{heureSynthese}" id="heureSynthese" required>
-                </div>
-            </div>
-            <div class="actions">
-                <button type="submit" class="btn btn--primary">Enregistrer</button>
-            </div>
-        </form>
-    </section>
+    <!-- ===== Onglets ===== -->
+    <nav class="tabs" aria-label="Onglets des réglages">
+        <a th:href="@{/reglages}" th:attr="aria-current=${onglet != 'notifications'} ? 'page' : null">Réglages</a>
+        <a th:href="@{/reglages(onglet='notifications')}" th:attr="aria-current=${onglet == 'notifications'} ? 'page' : null">Notifications</a>
+    </nav>
 
-    <!-- ===== QUESTION : libelle, ordre, active (règle 2 : on désactive, on ne modifie pas) ===== -->
-    <section class="card" aria-labelledby="q-t">
-        <h2 id="q-t" style="font-size:18px">Questions du bilan</h2>
-        <p class="sub" style="margin-bottom:12px">Une question désactivée n'est plus posée, mais ses anciennes réponses sont gardées.</p>
-        <ul class="qlist">
-            <li th:each="q : ${questions}">
-                <span class="small" th:text="${q.ordre} + '.'" style="width:24px">1.</span>
-                <span style="flex:1" th:text="${q.libelle}" th:classappend="${!q.active} ? 'muted-row'">Qu'as-tu fait aujourd'hui ?</span>
-                <span class="badge" th:classappend="${q.active} ? 'st-REALISEE' : 'st-A_FAIRE'" th:text="${q.active} ? 'Active' : 'Désactivée'">Active</span>
-                <form th:action="@{/reglages/questions/{id}/{action}(id=${q.idQuestion}, action=(${q.active} ? 'desactiver' : 'activer'))}" method="post">
-                    <button type="submit" class="btn btn--ghost" style="height:38px;padding:0 12px;font-size:13px"
-                            th:text="${q.active} ? 'Désactiver' : 'Réactiver'">Désactiver</button>
-                </form>
-            </li>
-        </ul>
-        <form th:action="@{/reglages/questions}" method="post" class="add" style="margin-top:14px">
-            <label class="add__field" style="border-color:#CBD5E1"><span style="color:var(--primary)">Nouvelle question :</span>
-                <input type="text" name="libelle" maxlength="255" required placeholder="Combien de temps as-tu révisé ?" aria-label="Nouvelle question">
-            </label>
-            <button type="submit" class="btn btn--primary" style="height:50px">Ajouter</button>
-        </form>
-    </section>
+    <th:block th:unless="${onglet == 'notifications'}">
+
+        <!-- ===== ETUDIANT : prenom, email, heure_synthese ===== -->
+        <section class="card" aria-labelledby="acc-t">
+            <h2 id="acc-t" style="font-size:18px;margin-bottom:16px">Mon profil et rappel du soir</h2>
+            <form th:action="@{/reglages}" th:object="${etudiant}" method="post">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="prenom">Prénom</label>
+                        <input type="text" th:field="*{prenom}" id="prenom" maxlength="50" required>
+                        <div class="error" th:if="${#fields.hasErrors('prenom')}" th:errors="*{prenom}"></div>
+                    </div>
+                    <div class="field">
+                        <label for="email">E-mail</label>
+                        <input type="email" th:field="*{email}" id="email" maxlength="100">
+                        <div class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                    </div>
+                    <div class="field">
+                        <label for="heureSynthese">Heure du rappel</label>
+                        <input type="time" th:field="*{heureSynthese}" id="heureSynthese" required>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn--primary">Enregistrer</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ===== QUESTION : libelle, ordre, active (règle 2 : on désactive, on ne modifie pas) ===== -->
+        <section class="card" aria-labelledby="q-t">
+            <h2 id="q-t" style="font-size:18px">Questions du bilan</h2>
+            <p class="sub" style="margin-bottom:12px">Une question désactivée n'est plus posée, mais ses anciennes réponses sont gardées.</p>
+            <ul class="qlist">
+                <li th:each="q : ${questions}">
+                    <span class="small" th:text="${q.ordre} + '.'" style="width:24px">1.</span>
+                    <span style="flex:1" th:text="${q.libelle}" th:classappend="${!q.active} ? 'muted-row'">Qu'as-tu fait aujourd'hui ?</span>
+                    <span class="badge" th:classappend="${q.active} ? 'st-REALISEE' : 'st-A_FAIRE'" th:text="${q.active} ? 'Active' : 'Désactivée'">Active</span>
+                    <form th:action="@{/reglages/questions/{id}/{action}(id=${q.idQuestion}, action=(${q.active} ? 'desactiver' : 'activer'))}" method="post">
+                        <button type="submit" class="btn btn--ghost" style="height:38px;padding:0 12px;font-size:13px"
+                                th:text="${q.active} ? 'Désactiver' : 'Réactiver'">Désactiver</button>
+                    </form>
+                </li>
+            </ul>
+            <form th:action="@{/reglages/questions}" method="post" class="add" style="margin-top:14px">
+                <label class="add__field" style="border-color:#CBD5E1"><span style="color:var(--primary)">Nouvelle question :</span>
+                    <input type="text" name="libelle" maxlength="255" required placeholder="Combien de temps as-tu révisé ?" aria-label="Nouvelle question">
+                </label>
+                <button type="submit" class="btn btn--primary" style="height:50px">Ajouter</button>
+            </form>
+        </section>
+    </th:block>
+
+    <!-- ===== Onglet Notifications (meme formulaire que /setup-notifications) ===== -->
+    <th:block th:if="${onglet == 'notifications'}">
+        <div class="alert alert--warn" role="status" th:unless="${brevoConfigured}">
+            Pour utiliser Brevo, définis les variables d'environnement <code>BREVO_API_KEY</code> et <code>BREVO_SENDER_EMAIL</code>,
+            puis redémarre l'application. La clé API n'est jamais saisie sur cette page ni enregistrée dans la configuration.
+        </div>
+
+        <section class="card" aria-labelledby="canaux-t">
+            <h2 id="canaux-t" style="font-size:18px">Canaux de notification</h2>
+            <p class="sub" style="margin-bottom:16px">Choisis l'e-mail via Brevo, Discord, ou les deux. Active au moins un canal.</p>
+
+            <form class="stack" th:object="${configDto}" method="post" novalidate>
+                <!-- revenir sur cet onglet apres enregistrement ou test -->
+                <input type="hidden" name="retour" value="reglages">
+
+                <div class="channel" id="emailCard">
+                    <label class="switch">
+                        <span class="channel__title">
+                            <span class="channel__logo">✉️</span>
+                            <span><b>E-mail via Brevo</b><br><span class="small">Reçois tes rappels dans ta boîte mail.</span></span>
+                        </span>
+                        <input type="checkbox" role="switch" id="emailEnabled" th:field="*{emailEnabled}" aria-label="Activer les notifications e-mail">
+                    </label>
+                    <div class="stack channel__fields" id="emailFields">
+                        <div class="field">
+                            <label for="emailRecipient">Adresse de destination</label>
+                            <input type="email" id="emailRecipient" th:field="*{emailRecipient}" maxlength="254" autocomplete="email" placeholder="vous@exemple.fr"
+                                   th:classappend="${#fields.hasErrors('emailRecipient')} ? 'is-invalid'">
+                            <div class="error" th:if="${#fields.hasErrors('emailRecipient')}" th:errors="*{emailRecipient}"></div>
+                            <div class="small hint">L'adresse d'expédition vérifiée se configure dans Brevo.</div>
+                        </div>
+                        <div><button type="submit" class="btn btn--ghost" th:formaction="@{/setup-notifications/test-email}">Tester l'e-mail</button></div>
+                    </div>
+                </div>
+
+                <div class="channel" id="discordCard">
+                    <label class="switch">
+                        <span class="channel__title">
+                            <span class="channel__logo channel__logo--discord">💬</span>
+                            <span><b>Discord</b><br><span class="small">Envoie les rappels dans un salon Discord.</span></span>
+                        </span>
+                        <input type="checkbox" role="switch" id="discordEnabled" th:field="*{discordEnabled}" aria-label="Activer Discord">
+                    </label>
+                    <div class="stack channel__fields" id="discordFields">
+                        <div class="field">
+                            <label for="discordWebhookUrl">URL du webhook Discord</label>
+                            <input type="url" id="discordWebhookUrl" th:field="*{discordWebhookUrl}" maxlength="500" placeholder="https://discord.com/api/webhooks/...">
+                            <div class="small hint">Crée un webhook dans <strong>Paramètres du salon &gt; Intégrations &gt; Webhooks</strong>, puis colle son URL.</div>
+                        </div>
+                        <div><button type="submit" class="btn btn--ghost" th:formaction="@{/setup-notifications/test-discord}">Tester Discord</button></div>
+                    </div>
+                </div>
+
+                <label class="switch channel channel--soft">
+                    <span><b>Lancer au démarrage de Windows</b><br>
+                        <span class="small">Recommandé pour recevoir les rappels après un redémarrage du PC.</span></span>
+                    <input type="checkbox" role="switch" id="autoStartWindows" th:field="*{autoStartWindows}">
+                </label>
+
+                <div class="actions actions--end">
+                    <button type="submit" class="btn btn--primary" th:formaction="@{/setup-notifications/save}">Enregistrer</button>
+                </div>
+            </form>
+        </section>
+    </th:block>
 </main>
+
+<script>
+    // Onglet Notifications : afficher les champs d'un canal seulement s'il est active
+    (function () {
+        const email = document.getElementById('emailEnabled');
+        const discord = document.getElementById('discordEnabled');
+        if (!email || !discord) return;
+        function majCanaux() {
+            document.getElementById('emailCard').classList.toggle('is-enabled', email.checked);
+            document.getElementById('discordCard').classList.toggle('is-enabled', discord.checked);
+            document.getElementById('emailFields').hidden = !email.checked;
+            document.getElementById('discordFields').hidden = !discord.checked;
+        }
+        email.addEventListener('change', majCanaux);
+        discord.addEventListener('change', majCanaux);
+        majCanaux();
+    })();
+</script>
 </body>
 </html>

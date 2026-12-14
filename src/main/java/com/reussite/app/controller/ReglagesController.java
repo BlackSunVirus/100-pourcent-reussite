@@ -11,26 +11,52 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.reussite.app.dto.NotificationConfigDto;
 import com.reussite.app.model.TypeQuestion;
+import com.reussite.app.repository.NotificationConfigRepository;
 import com.reussite.app.service.EtudiantService;
+import com.reussite.app.service.NotificationService;
 import com.reussite.app.service.QuestionService;
 
-/** Page Reglages : compte + heure du rappel, questions du bilan. */
+/**
+ * Page Reglages, deux onglets : /reglages (profil, heure du rappel, questions)
+ * et /reglages?onglet=notifications (e-mail Brevo, Discord, demarrage Windows).
+ * Le formulaire Notifications est traite par NotificationSetupController (champ cache retour=reglages).
+ */
 @Controller
 public class ReglagesController {
 
     private final EtudiantService etudiantService;
     private final QuestionService questionService;
+    private final NotificationService notificationService;
+    private final NotificationConfigRepository configRepository;
 
-    public ReglagesController(EtudiantService etudiantService, QuestionService questionService) {
+    public ReglagesController(EtudiantService etudiantService, QuestionService questionService,
+                              NotificationService notificationService, NotificationConfigRepository configRepository) {
         this.etudiantService = etudiantService;
         this.questionService = questionService;
+        this.notificationService = notificationService;
+        this.configRepository = configRepository;
     }
 
     @GetMapping("/reglages")
-    public String reglages(Model model) {
+    public String reglages(@RequestParam(required = false) String onglet, Model model) {
+        model.addAttribute("onglet", "notifications".equals(onglet) ? "notifications" : "reglages");
         model.addAttribute("etudiant", etudiantService.courant());
         model.addAttribute("questions", questionService.toutes());
+        if (!model.containsAttribute("configDto")) {
+            NotificationConfigDto dto = new NotificationConfigDto();
+            configRepository.findConfig().ifPresent(c -> {
+                dto.setEmailEnabled(c.isEmailEnabled());
+                dto.setEmailRecipient(c.getEmailRecipient());
+                dto.setDiscordEnabled(c.isDiscordEnabled());
+                dto.setDiscordWebhookUrl(c.getDiscordWebhookUrl());
+                dto.setAutoStartWindows(c.isAutoStartEnabled());
+            });
+            model.addAttribute("configDto", dto);
+        }
+        model.addAttribute("isConfigured", notificationService.isConfigured());
+        model.addAttribute("brevoConfigured", notificationService.isBrevoConfigured());
         return "reglages";
     }
 
