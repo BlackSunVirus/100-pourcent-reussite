@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Horloge injectable : en test on peut la remplacer par une date fixe.
+ * Horloge injectable : en test, on peut la remplacer par une date fixe.
  */
 @Configuration
 public class HorlogeConfig {
