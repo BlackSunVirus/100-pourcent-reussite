@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Page « Tâches » (GET /taches?statut=A_FAIRE).
+  Variables attendues : voir LISEZMOI.md (etudiant, taches, statuts, statutFiltre, successMessage, errorMessage).
+-->
+<head th:replace="~{fragments/layout :: head('Tâches')}">
+    <meta charset="UTF-8">
+    <title>Tâches</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: entete('taches')}"></header>
+
+<main class="page">
+    <div class="page-title">
+        <h1>Mes tâches</h1>
+        <p>Les tâches se créent dans le bilan du soir. Ici, tu suis leur avancement.</p>
+    </div>
+
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <nav class="filters" aria-label="Filtrer par statut">
+        <a th:href="@{/taches}" th:aria-current="${statutFiltre == null} ? 'page'">Toutes</a>
+        <a th:each="s : ${statuts}" th:href="@{/taches(statut=${s.name()})}" th:text="${s.libelle}"
+           th:aria-current="${statutFiltre == s} ? 'page'">À faire</a>
+    </nav>
+
+    <section class="card" aria-label="Liste des tâches">
+        <p class="small" th:if="${#lists.isEmpty(taches)}">Aucune tâche pour ce filtre.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(taches)}">
+            <table class="tasks-table">
+                <thead>
+                <tr><th>Tâche</th><th>Créée le</th><th>Échéance</th><th>Statut</th><th>Réalisée le</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${taches}" th:classappend="${t.statut.name() == 'ABANDONNEE'} ? 'muted-row'">
+                    <td>
+                        <strong th:text="${t.libelle}">Revoir cours MCD</strong>
+                        <div class="small" th:if="${t.description != null and !#strings.isEmpty(t.description)}" th:text="${t.description}">Chapitre 3 et exercices</div>
+                    </td>
+                    <td th:text="${#temporals.format(t.dateCreation, 'dd/MM/yyyy')}">10/12/2026</td>
+                    <td th:text="${t.dateEcheance != null} ? ${#temporals.format(t.dateEcheance, 'dd/MM/yyyy')} : '—'">—</td>
+                    <td>
+                        <!-- Règle 5 : à « réalisée », le service renseigne date_realisation -->
+                        <form th:action="@{/taches/{id}/statut(id=${t.idTache})}" method="post" style="display:flex;gap:6px;align-items:center">
+                            <label class="small" th:for="${'statut-' + t.idTache}" style="position:absolute;left:-9999px">Statut</label>
+                            <select name="statut" th:id="${'statut-' + t.idTache}" onchange="this.form.submit()">
+                                <option th:each="s : ${statuts}" th:value="${s.name()}" th:text="${s.libelle}" th:selected="${s == t.statut}">À faire</option>
+                            </select>
+                            <noscript><button type="submit" class="btn btn--ghost" style="height:38px;padding:0 12px">OK</button></noscript>
+                        </form>
+                    </td>
+                    <td th:text="${t.dateRealisation != null} ? ${#temporals.format(t.dateRealisation, 'dd/MM/yyyy')} : '—'">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

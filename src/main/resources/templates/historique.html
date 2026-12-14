@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Page « Historique » (GET /historique?mois=2026-12&date=2026-12-07).
+  Variables attendues : voir LISEZMOI.md (etudiant, moisAffiche, moisPrecedent, moisSuivant, calendrier,
+  joursAvecSynthese, joursObjectif, dateDuJour, dateSelectionnee, synthese, tachesCreees, tachesRealisees).
+-->
+<head th:replace="~{fragments/layout :: head('Historique')}">
+    <meta charset="UTF-8">
+    <title>Historique</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: entete('historique')}"></header>
+
+<main class="page">
+    <div class="page-title">
+        <h1>Historique</h1>
+        <p>Relis tes bilans et les tâches de chaque jour.</p>
+    </div>
+
+    <div class="row">
+        <!-- ===== Calendrier du mois ===== -->
+        <section class="card" style="flex:1 1 340px;min-width:0" aria-labelledby="cal-t">
+            <div class="cal-head">
+                <a class="icon-btn" style="display:grid;place-items:center;text-decoration:none;color:inherit"
+                   th:href="@{/historique(mois=${moisPrecedent})}" aria-label="Mois précédent">‹</a>
+                <h2 id="cal-t" style="font-size:17px" th:text="${#strings.capitalize(#temporals.format(moisAffiche.atDay(1), 'MMMM yyyy'))}">Décembre 2026</h2>
+                <a class="icon-btn" style="display:grid;place-items:center;text-decoration:none;color:inherit"
+                   th:href="@{/historique(mois=${moisSuivant})}" aria-label="Mois suivant">›</a>
+            </div>
+            <div class="cal">
+                <span class="wd">L</span><span class="wd">M</span><span class="wd">M</span><span class="wd">J</span><span class="wd">V</span><span class="wd">S</span><span class="wd">D</span>
+                <th:block th:each="d : ${calendrier}">
+                    <!-- case vide avant le 1er du mois -->
+                    <span th:if="${d == null}" aria-hidden="true"></span>
+                    <!-- jour avec un bilan : cliquable -->
+                    <a th:if="${d != null and joursAvecSynthese.contains(d)}"
+                       th:href="@{/historique(mois=${moisAffiche}, date=${d})}"
+                       th:text="${d.dayOfMonth}"
+                       th:classappend="${(joursObjectif.contains(d) ? 'has ok' : 'has') + (d.equals(dateSelectionnee) ? ' sel' : '')}"
+                       th:attr="aria-label=${#temporals.format(d, 'd MMMM')} + (${joursObjectif.contains(d)} ? ', objectif atteint' : ', bilan rempli')">7</a>
+                    <!-- jour sans bilan -->
+                    <span th:if="${d != null and !joursAvecSynthese.contains(d)}"
+                          th:class="${d.isAfter(dateDuJour)} ? 'c future' : 'c none'"
+                          th:text="${d.dayOfMonth}">5</span>
+                </th:block>
+            </div>
+            <div class="legend" style="flex-wrap:wrap;margin-top:14px">
+                <span><i class="dot d3"></i>Bilan rempli</span>
+                <span><i class="dot d4"></i>Objectif atteint</span>
+                <span><i class="dot dn"></i>Pas de bilan</span>
+            </div>
+        </section>
+
+        <!-- ===== Détail du jour choisi ===== -->
+        <section class="card" style="flex:2 1 520px;min-width:0" aria-labelledby="day-t">
+            <h2 id="day-t" th:text="'Bilan du ' + ${#temporals.format(dateSelectionnee, 'EEEE d MMMM')}">Bilan du lundi 7 décembre</h2>
+
+            <p class="small" th:if="${synthese == null}" style="margin-top:12px">Pas de bilan ce jour-là.</p>
+
+            <th:block th:if="${synthese != null}">
+                <p class="small" th:text="'Validé à ' + ${#temporals.format(synthese.heureValidation, 'HH:mm')}">Validé à 21:14</p>
+                <div class="stack" style="margin-top:16px;gap:16px">
+                    <div class="answer" th:each="r : ${synthese.reponses}">
+                        <span class="tag tag--day" th:text="${r.question.libelle}" style="width:200px;text-align:left">Qu'as-tu fait aujourd'hui ?</span>
+                        <p th:text="${r.contenu}">Cours de MCD, puis j'ai fait ma fiche de révision MCD.</p>
+                    </div>
+                </div>
+            </th:block>
+
+            <div class="revise" style="margin-top:22px">
+                <h3 style="margin:0 0 12px;font-size:15px;color:var(--violet-d)">Tâches de ce jour</h3>
+                <div class="two">
+                    <div>
+                        <div class="tag tag--ok" style="margin-bottom:8px">RÉALISÉES CE JOUR</div>
+                        <div class="list">
+                            <span class="t-done" th:each="t : ${tachesRealisees}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
+                            <span class="empty" th:if="${#lists.isEmpty(tachesRealisees)}">Aucune</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="tag" style="background:#EDE9FE;color:#6B21A8;margin-bottom:8px">CRÉÉES CE JOUR</div>
+                        <div class="list">
+                            <span class="t-add" th:each="t : ${tachesCreees}" th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
+                            <span class="empty" th:if="${#lists.isEmpty(tachesCreees)}">Aucune</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

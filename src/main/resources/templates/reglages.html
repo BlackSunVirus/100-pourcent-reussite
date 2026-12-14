@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Page « Réglages » (GET /reglages).
+  Variables attendues : voir LISEZMOI.md (etudiant, questions, successMessage, errorMessage).
+-->
+<head th:replace="~{fragments/layout :: head('Réglages')}">
+    <meta charset="UTF-8">
+    <title>Réglages</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: entete('reglages')}"></header>
+
+<main class="page page--narrow">
+    <div class="page-title">
+        <h1>Réglages</h1>
+        <p>Ton profil, l'heure du rappel et les questions du bilan.</p>
+    </div>
+
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <!-- ===== ETUDIANT : prenom, email, heure_synthese ===== -->
+    <section class="card" aria-labelledby="acc-t">
+        <h2 id="acc-t" style="font-size:18px;margin-bottom:16px">Mon profil et rappel du soir</h2>
+        <form th:action="@{/reglages}" th:object="${etudiant}" method="post">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="prenom">Prénom</label>
+                    <input type="text" th:field="*{prenom}" id="prenom" maxlength="50" required>
+                    <div class="error" th:if="${#fields.hasErrors('prenom')}" th:errors="*{prenom}"></div>
+                </div>
+                <div class="field">
+                    <label for="email">E-mail</label>
+                    <input type="email" th:field="*{email}" id="email" maxlength="100">
+                    <div class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+                <div class="field">
+                    <label for="heureSynthese">Heure du rappel</label>
+                    <input type="time" th:field="*{heureSynthese}" id="heureSynthese" required>
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn--primary">Enregistrer</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ===== QUESTION : libelle, ordre, active (règle 2 : on désactive, on ne modifie pas) ===== -->
+    <section class="card" aria-labelledby="q-t">
+        <h2 id="q-t" style="font-size:18px">Questions du bilan</h2>
+        <p class="sub" style="margin-bottom:12px">Une question désactivée n'est plus posée, mais ses anciennes réponses sont gardées.</p>
+        <ul class="qlist">
+            <li th:each="q : ${questions}">
+                <span class="small" th:text="${q.ordre} + '.'" style="width:24px">1.</span>
+                <span style="flex:1" th:text="${q.libelle}" th:classappend="${!q.active} ? 'muted-row'">Qu'as-tu fait aujourd'hui ?</span>
+                <span class="badge" th:classappend="${q.active} ? 'st-REALISEE' : 'st-A_FAIRE'" th:text="${q.active} ? 'Active' : 'Désactivée'">Active</span>
+                <form th:action="@{/reglages/questions/{id}/{action}(id=${q.idQuestion}, action=(${q.active} ? 'desactiver' : 'activer'))}" method="post">
+                    <button type="submit" class="btn btn--ghost" style="height:38px;padding:0 12px;font-size:13px"
+                            th:text="${q.active} ? 'Désactiver' : 'Réactiver'">Désactiver</button>
+                </form>
+            </li>
+        </ul>
+        <form th:action="@{/reglages/questions}" method="post" class="add" style="margin-top:14px">
+            <label class="add__field" style="border-color:#CBD5E1"><span style="color:var(--primary)">Nouvelle question :</span>
+                <input type="text" name="libelle" maxlength="255" required placeholder="Combien de temps as-tu révisé ?" aria-label="Nouvelle question">
+            </label>
+            <button type="submit" class="btn btn--primary" style="height:50px">Ajouter</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
