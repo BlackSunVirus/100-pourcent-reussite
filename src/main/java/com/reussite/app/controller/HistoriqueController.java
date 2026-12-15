@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,6 +46,12 @@ public class HistoriqueController {
 
         List<Synthese> duMois = syntheses.findByDateSyntheseBetweenOrderByDateSynthese(mois.atDay(1), mois.atEndOfMonth());
         Set<LocalDate> joursAvecSynthese = duMois.stream().map(Synthese::getDateSynthese).collect(Collectors.toSet());
+        YearMonth moisAffiche = mois;
+        List<Map<String, Object>> articlesDuMois = articleDemo(aujourdhui).stream()
+                .filter(article -> YearMonth.from((LocalDate) article.get("dateCreation")).equals(moisAffiche))
+                .toList();
+        Set<LocalDate> joursAvecArticle = articlesDuMois.stream()
+                .map(article -> (LocalDate) article.get("dateCreation")).collect(Collectors.toSet());
         // "Objectif atteint" : au moins une tache realisee ce jour-la
         Set<LocalDate> joursObjectif = taches.findByDateRealisationBetweenOrderByIdAsc(mois.atDay(1), mois.atEndOfMonth())
                 .stream().map(t -> t.getDateRealisation()).collect(Collectors.toSet());
@@ -61,6 +68,9 @@ public class HistoriqueController {
         for (int j = 1; j <= mois.lengthOfMonth(); j++) calendrier.add(mois.atDay(j));
 
         Synthese synthese = syntheses.findByDateSynthese(date).orElse(null);
+        LocalDate dateSelectionnee = date;
+        List<Map<String, Object>> articlesDuJour = articlesDuMois.stream()
+                .filter(article -> dateSelectionnee.equals(article.get("dateCreation"))).toList();
 
         model.addAttribute("etudiant", etudiantService.courant());
         model.addAttribute("moisAffiche", mois);
@@ -68,12 +78,22 @@ public class HistoriqueController {
         model.addAttribute("moisSuivant", mois.plusMonths(1));
         model.addAttribute("calendrier", calendrier);
         model.addAttribute("joursAvecSynthese", joursAvecSynthese);
+        model.addAttribute("joursAvecArticle", joursAvecArticle);
         model.addAttribute("joursObjectif", joursObjectif);
         model.addAttribute("dateDuJour", aujourdhui);
-        model.addAttribute("dateSelectionnee", date);
+        model.addAttribute("dateSelectionnee", dateSelectionnee);
         model.addAttribute("synthese", synthese);
+        model.addAttribute("articlesDuJour", articlesDuJour);
         model.addAttribute("tachesCreees", synthese == null ? List.of() : taches.findBySyntheseOrderByIdAsc(synthese));
-        model.addAttribute("tachesRealisees", taches.findByDateRealisationBetweenOrderByIdAsc(date, date));
+        model.addAttribute("tachesRealisees", taches.findByDateRealisationBetweenOrderByIdAsc(dateSelectionnee, dateSelectionnee));
         return "historique";
+    }
+
+    private List<Map<String, Object>> articleDemo(LocalDate aujourdhui) {
+        return List.of(Map.of(
+                "titre", "Une méthode simple pour mieux retenir ses cours",
+                "contenu", "J’ai testé les révisions espacées : revoir une notion un peu chaque jour m’aide à mieux la mémoriser.",
+                "dateCreation", aujourdhui,
+                "tags", List.of("Révisions", "Organisation")));
     }
 }

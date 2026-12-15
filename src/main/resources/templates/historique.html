@@ -2,8 +2,8 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <!--
   Page « Historique » (GET /historique?mois=2026-12&date=2026-12-07).
-  Variables attendues : voir LISEZMOI.md (etudiant, moisAffiche, moisPrecedent, moisSuivant, calendrier,
-  joursAvecSynthese, joursObjectif, dateDuJour, dateSelectionnee, synthese, tachesCreees, tachesRealisees).
+  Variables attendues : etudiant, moisAffiche, moisPrecedent, moisSuivant, calendrier, joursAvecSynthese,
+  joursAvecArticle, joursObjectif, dateDuJour, dateSelectionnee, synthese, articlesDuJour, tachesCreees, tachesRealisees.
 -->
 <head th:replace="~{fragments/layout :: head('Historique')}">
     <meta charset="UTF-8">
@@ -37,14 +37,14 @@
                 <th:block th:each="d : ${calendrier}">
                     <!-- case vide avant le 1er du mois -->
                     <span th:if="${d == null}" aria-hidden="true"></span>
-                    <!-- jour avec un bilan : cliquable -->
-                    <a th:if="${d != null and joursAvecSynthese.contains(d)}"
+                    <!-- jour avec un bilan ou un article : cliquable -->
+                    <a th:if="${d != null and (joursAvecSynthese.contains(d) or joursAvecArticle.contains(d))}"
                        th:href="@{/historique(mois=${moisAffiche}, date=${d})}"
                        th:text="${d.dayOfMonth}"
-                       th:classappend="${(joursObjectif.contains(d) ? 'has ok' : 'has') + (d.equals(dateSelectionnee) ? ' sel' : '')}"
-                       th:attr="aria-label=${#temporals.format(d, 'd MMMM')} + (${joursObjectif.contains(d)} ? ', objectif atteint' : ', bilan rempli')">7</a>
-                    <!-- jour sans bilan -->
-                    <span th:if="${d != null and !joursAvecSynthese.contains(d)}"
+                       th:classappend="${(joursAvecSynthese.contains(d) ? 'has' : '') + (joursObjectif.contains(d) ? ' ok' : '') + (joursAvecArticle.contains(d) ? ' article' : '') + (d.equals(dateSelectionnee) ? ' sel' : '')}"
+                       th:attr="aria-label=${#temporals.format(d, 'd MMMM') + (joursAvecSynthese.contains(d) ? ', bilan rempli' : '') + (joursAvecArticle.contains(d) ? ', article publié' : '')}">7</a>
+                    <!-- jour sans bilan ni article -->
+                    <span th:if="${d != null and !joursAvecSynthese.contains(d) and !joursAvecArticle.contains(d)}"
                           th:class="${d.isAfter(dateDuJour)} ? 'c future' : 'c none'"
                           th:text="${d.dayOfMonth}">5</span>
                 </th:block>
@@ -52,13 +52,14 @@
             <div class="legend" style="flex-wrap:wrap;margin-top:14px">
                 <span><i class="dot d3"></i>Bilan rempli</span>
                 <span><i class="dot d4"></i>Objectif atteint</span>
+                <span><i class="dot d-article"></i>Article publié</span>
                 <span><i class="dot dn"></i>Pas de bilan</span>
             </div>
         </section>
 
         <!-- ===== Détail du jour choisi ===== -->
         <section class="card" style="flex:2 1 520px;min-width:0" aria-labelledby="day-t">
-            <h2 id="day-t" th:text="'Bilan du ' + ${#temporals.format(dateSelectionnee, 'EEEE d MMMM')}">Bilan du lundi
+            <h2 id="day-t" th:text="'Contenu du ' + ${#temporals.format(dateSelectionnee, 'EEEE d MMMM')}">Contenu du lundi
                 7 décembre</h2>
 
             <p class="small" th:if="${synthese == null}" style="margin-top:12px">Pas de bilan ce jour-là.</p>
@@ -73,6 +74,19 @@
                     </div>
                 </div>
             </th:block>
+
+            <section class="articles-day" th:if="${!#lists.isEmpty(articlesDuJour)}" aria-labelledby="articles-t">
+                <h3 id="articles-t">Articles publiés ce jour-là</h3>
+                <article class="article-preview" th:each="article : ${articlesDuJour}">
+                    <span class="new">ARTICLE DÉMO</span>
+                    <h4 th:text="${article.titre}">Une méthode simple pour mieux retenir ses cours</h4>
+                    <p th:text="${article.contenu}">Un article de démonstration.</p>
+                    <p class="small" th:text="'Créé le ' + ${#temporals.format(article.dateCreation, 'EEEE d MMMM')}">Créé le lundi 15 décembre</p>
+                    <div class="article-tags">
+                        <span class="tag tag--day" th:each="tag : ${article.tags}" th:text="${tag}">Révisions</span>
+                    </div>
+                </article>
+            </section>
 
             <div class="revise" style="margin-top:22px">
                 <h3 style="margin:0 0 12px;font-size:15px;color:var(--violet-d)">Tâches de ce jour</h3>
