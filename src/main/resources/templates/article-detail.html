@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${article.titre})}">
+    <meta charset="UTF-8">
+    <title>Article</title>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: entete('articles')}"></header>
+
+<main class="page stack">
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+    <a class="small back-link" th:href="@{/articles}">← Tous les articles</a>
+    <article class="card stack article-detail">
+        <div class="head-row">
+            <div>
+                <span class="tag tag--day" th:text="${article.statut.libelle}">Brouillon</span>
+                <h1 th:text="${article.titre}">Titre de l’article</h1>
+                <p class="small" th:text="${'Créé le ' + #temporals.format(article.dateCreation, 'EEEE d MMMM yyyy')}">Créé le 15 décembre 2026</p>
+            </div>
+            <div class="article-actions">
+                <a class="btn btn--ghost" th:href="@{/articles/{id}/modifier(id=${article.id})}">Modifier</a>
+                <form th:action="@{/articles/{id}/supprimer(id=${article.id})}" method="post"
+                      onsubmit="return confirm('Supprimer cet article et ses fichiers joints ?')">
+                    <button class="btn btn--ghost" type="submit">Supprimer</button>
+                </form>
+            </div>
+        </div>
+        <p class="article-summary" th:if="${article.descriptionCourte != null}" th:text="${article.descriptionCourte}">Résumé</p>
+        <img class="article-cover article-cover--detail" th:if="${article.photo != null}"
+             th:src="@{/uploads/{f}(f=${article.photo})}" alt="Photo de couverture">
+        <div class="article-body" th:if="${contenuArticle != null}" th:utext="${contenuArticle}"></div>
+        <div th:replace="~{fragments/layout :: tags-affichage(${article.tags})}"></div>
+        <section class="stack" th:if="${!#lists.isEmpty(article.piecesJointes)}" aria-labelledby="pieces-t">
+            <h2 id="pieces-t">Pièces jointes</h2>
+            <a class="file" th:each="piece : ${article.piecesJointes}"
+               th:href="@{/articles/{articleId}/pieces-jointes/{pieceId}(articleId=${article.id},pieceId=${piece.id})}">
+                <span class="file__name"><strong th:text="${piece.nomFichier}">fichier.pdf</strong>
+                    <small th:text="${taillesPieces[piece.id]}">860 Ko</small></span>
+            </a>
+        </section>
+    </article>
+</main>
+</body>
+</html>

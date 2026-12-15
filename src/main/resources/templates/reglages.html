@@ -77,6 +77,25 @@
                 <button type="submit" class="btn btn--primary" style="height:50px">Ajouter</button>
             </form>
         </section>
+
+        <section class="card" aria-labelledby="tags-reglages-t">
+            <div class="head-row">
+                <div>
+                    <h2 id="tags-reglages-t" style="font-size:18px">Tags des articles</h2>
+                    <p class="sub">Supprimer un tag le retire aussi des articles qui l’utilisent.</p>
+                </div>
+            </div>
+            <p class="small" th:if="${#lists.isEmpty(tags)}">Aucun tag à gérer pour le moment.</p>
+            <ul class="tag-settings-list" th:unless="${#lists.isEmpty(tags)}">
+                <li class="tag-settings-row" th:each="tag : ${tags}">
+                    <span class="chip" th:text="${tag.libelle}">Révisions</span>
+                    <form th:action="@{/reglages/tags/{id}/supprimer(id=${tag.id})}" method="post"
+                          onsubmit="return confirm('Supprimer ce tag ? Il sera retiré des articles associés.');">
+                        <button type="submit" class="btn btn--danger">Supprimer</button>
+                    </form>
+                </li>
+            </ul>
+        </section>
     </th:block>
 
     <!-- ===== Onglet Notifications (meme formulaire que /setup-notifications) ===== -->

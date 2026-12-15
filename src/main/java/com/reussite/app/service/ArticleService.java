@@ -4,65 +4,73 @@ import com.reussite.app.dto.ArticleForm;
 import com.reussite.app.model.Article;
 import com.reussite.app.model.PieceJointe;
 import com.reussite.app.model.Tag;
+import com.reussite.app.model.StatutArticle;
 import com.reussite.app.repository.ArticleRepository;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Set;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Service
 public class ArticleService {
 
     public static final int TITRE_MAX = 255;
     public static final int DESCRIPTION_COURTE_MAX = 500;
+    private static final long TAILLE_COUVERTURE_MAX = 5L * 1024 * 1024;
+    private static final long TAILLE_PIECE_MAX = 20L * 1024 * 1024;
     private static final Set<String> TYPES_PHOTO = Set.of("image/jpeg", "image/png");
 
     private final ArticleRepository articles;
     private final TagService tagService;
-    /** Dossier où sont rangés photos et pièces jointes (servi sous /uploads/**, voir UploadsConfig). */
-    private final Path dossierUploads;
+    private final ArticleContentSanitizer sanitizer;
+    private final ArticleFileStorageService stockage;
 
     public ArticleService(ArticleRepository articles, TagService tagService,
-                          @Value("${app.uploads.dossier:uploads}") String dossierUploads) {
+                          ArticleContentSanitizer sanitizer, ArticleFileStorageService stockage) {
         this.articles = articles;
         this.tagService = tagService;
-        this.dossierUploads = Paths.get(dossierUploads).toAbsolutePath().normalize();
+        this.sanitizer = sanitizer;
+        this.stockage = stockage;
     }
 
     // ------------------------------------------------------------------ Lecture
 
     @Transactional(readOnly = true)
+    public List<Article> tous(String tag) {
+        return tag == null || tag.isBlank()
+                ? articles.findAllByOrderByDateCreationDescIdDesc()
+                : articles.findByTagsLibelleIgnoreCaseOrderByDateCreationDesc(tag.strip());
+    }
+
+    @Transactional(readOnly = true)
     public List<Article> tous() {
-        return articles.findAllByOrderByTitreAsc();
+        return tous(null);
     }
 
     @Transactional(readOnly = true)
     public List<Article> parTag(String libelle) {
-        return articles.findByTagsLibelleIgnoreCaseOrderByTitreAsc(libelle);
+        return articles.findByTagsLibelleIgnoreCaseOrderByDateCreationDesc(libelle);
+    }
+
+    @Transactional(readOnly = true)
+    public Article trouver(Long id) {
+        return articles.findWithPiecesJointesById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Article introuvable."));
     }
 
     /** Formulaire pré-rempli pour modifier un article existant. */
     @Transactional(readOnly = true)
     public ArticleForm formulaire(Long id) {
         Article a = articles.findWithPiecesJointesAndTagsById(id)
-                .orElseThrow(() -> new NoSuchElementException("Article introuvable : " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Article introuvable."));
         ArticleForm form = new ArticleForm();
         form.setId(a.getId());
         form.setTitre(a.getTitre());
@@ -70,7 +78,8 @@ public class ArticleService {
         form.setDescription(a.getDescription());
         form.setTags(new ArrayList<>(a.getTags().stream().map(Tag::getLibelle).toList()));
         form.setPhotoActuelle(a.getPhoto());
-        form.setPiecesActuelles(new ArrayList<>(a.getPiecesJointes()));
+        form.setPiecesActuelles(a.getPiecesJointes().stream()
+                .map(p -> new ArticleForm.PieceJointeForm(p.getId(), p.getNomFichier(), p.getTaille())).toList());
         return form;
     }
 
@@ -80,7 +89,8 @@ public class ArticleService {
         if (form.getId() == null) return;
         articles.findWithPiecesJointesAndTagsById(form.getId()).ifPresent(a -> {
             form.setPhotoActuelle(a.getPhoto());
-            form.setPiecesActuelles(new ArrayList<>(a.getPiecesJointes()));
+            form.setPiecesActuelles(a.getPiecesJointes().stream()
+                    .map(p -> new ArticleForm.PieceJointeForm(p.getId(), p.getNomFichier(), p.getTaille())).toList());
         });
     }
 
@@ -90,7 +100,8 @@ public class ArticleService {
      * Erreurs de saisie, par champ (clé = nom du champ dans le template), comme SyntheseService.verifier.
      * Publier demande en plus un contenu et au moins un tag ; un brouillon n'a besoin que du titre.
      */
-    public Map<String, String> verifier(ArticleForm form, boolean publier, MultipartFile photo) {
+    public Map<String, String> verifier(ArticleForm form, boolean publier, MultipartFile photo,
+                                       List<MultipartFile> pieces) {
         Map<String, String> erreurs = new LinkedHashMap<>();
         String titre = nettoyer(form.getTitre());
         if (titre == null) erreurs.put("titre", "Le titre est obligatoire.");
@@ -100,16 +111,26 @@ public class ArticleService {
         if (courte != null && courte.length() > DESCRIPTION_COURTE_MAX)
             erreurs.put("descriptionCourte", "La description fait " + DESCRIPTION_COURTE_MAX + " caractères maximum.");
 
-        if (publier && texteVide(form.getDescription()))
+        if (publier && sanitizer.estVide(form.getDescription()))
             erreurs.put("description", "Écris le contenu de l'article avant de le publier.");
 
         tagService.verifier(form.getTags()).ifPresent(e -> erreurs.put("tags", e));
-        if (publier && !erreurs.containsKey("tags") && form.getTags().stream().allMatch(t -> nettoyer(t) == null))
+        if (publier && !erreurs.containsKey("tags") && (form.getTags() == null
+                || form.getTags().stream().allMatch(t -> nettoyer(t) == null)))
             erreurs.put("tags", "Ajoute au moins un tag pour publier.");
 
-        if (photo != null && !photo.isEmpty() && !TYPES_PHOTO.contains(photo.getContentType()))
-            erreurs.put("photo", "La photo doit être une image JPG ou PNG.");
+        if (photo != null && !photo.isEmpty()) {
+            if (!TYPES_PHOTO.contains(photo.getContentType())) erreurs.put("photo", "La photo doit être une image JPG ou PNG.");
+            if (photo.getSize() > TAILLE_COUVERTURE_MAX) erreurs.put("photo", "La photo ne peut pas dépasser 5 Mo.");
+        }
+        if (pieces != null && pieces.stream().anyMatch(f -> f != null && f.getSize() > TAILLE_PIECE_MAX))
+            erreurs.put("piecesJointes", "Une pièce jointe ne peut pas dépasser 20 Mo.");
         return erreurs;
+    }
+
+    @Transactional
+    public Article enregistrer(ArticleForm form, StatutArticle statut) {
+        return enregistrer(form, statut, null, false, List.of(), List.of());
     }
 
     // ------------------------------------------------------------------ Écriture
@@ -122,86 +143,93 @@ public class ArticleService {
      * @param piecesASupprimer   id des pièces jointes existantes à supprimer
      */
     @Transactional
-    public Article enregistrer(ArticleForm form, MultipartFile photo, boolean supprimerPhoto,
+    public Article enregistrer(ArticleForm form, StatutArticle statut, MultipartFile photo, boolean supprimerPhoto,
                                List<MultipartFile> nouvellesPieces, List<Long> piecesASupprimer) {
+        Map<String, String> erreurs = verifier(form, statut == StatutArticle.PUBLIE, photo, nouvellesPieces);
+        if (!erreurs.isEmpty()) throw new IllegalArgumentException(erreurs.values().iterator().next());
         Article a = form.getId() == null
                 ? new Article(nettoyer(form.getTitre()))
                 : articles.findWithPiecesJointesAndTagsById(form.getId())
-                .orElseThrow(() -> new NoSuchElementException("Article introuvable : " + form.getId()));
+                .orElseThrow(() -> new IllegalArgumentException("Article introuvable."));
 
         a.setTitre(nettoyer(form.getTitre()));
         a.setDescriptionCourte(nettoyer(form.getDescriptionCourte()));
-        a.setDescription(nettoyerHtml(form.getDescription()));
+        a.setDescription(sanitizer.nettoyer(form.getDescription()));
+        a.setStatut(statut);
         a.remplacerTags(tagService.resoudre(form.getTags()));
 
-        // Photo (RG7 : une au plus) : une nouvelle remplace l'ancienne
-        boolean nouvellePhoto = photo != null && !photo.isEmpty();
-        if ((nouvellePhoto || supprimerPhoto) && a.getPhoto() != null) {
-            effacerFichier(a.getPhoto());
-            a.setPhoto(null);
-        }
-        if (nouvellePhoto) a.setPhoto(stocker(photo));
+        List<String> fichiersASupprimer = new ArrayList<>();
+        List<String> nouveauxFichiers = new ArrayList<>();
+        try {
+            boolean nouvellePhoto = photo != null && !photo.isEmpty();
+            if ((nouvellePhoto || supprimerPhoto) && a.getPhoto() != null) {
+                fichiersASupprimer.add(a.getPhoto());
+                a.setPhoto(null);
+            }
+            if (nouvellePhoto) {
+                String nomPhoto = stocker(photo, true);
+                nouveauxFichiers.add(nomPhoto);
+                a.setPhoto(nomPhoto);
+            }
 
-        // Pièces jointes à supprimer (RG9 / décision 3 : le fichier sur disque aussi)
-        if (piecesASupprimer != null && !piecesASupprimer.isEmpty()) {
-            for (PieceJointe p : new ArrayList<>(a.getPiecesJointes())) {
-                if (piecesASupprimer.contains(p.getId())) {
-                    effacerFichier(p.getCheminFichier());
-                    a.retirerPieceJointe(p);
+            if (piecesASupprimer != null && !piecesASupprimer.isEmpty()) {
+                for (PieceJointe p : new ArrayList<>(a.getPiecesJointes())) {
+                    if (piecesASupprimer.contains(p.getId())) {
+                        fichiersASupprimer.add(p.getCheminFichier());
+                        a.retirerPieceJointe(p);
+                    }
                 }
             }
-        }
 
-        // Nouvelles pièces jointes (RG8)
-        if (nouvellesPieces != null) {
-            for (MultipartFile f : nouvellesPieces) {
-                if (f == null || f.isEmpty()) continue;
-                String type = f.getContentType() == null ? "application/octet-stream" : f.getContentType();
-                a.ajouterPieceJointe(new PieceJointe(nomOriginal(f), stocker(f), type, f.getSize()));
+            if (nouvellesPieces != null) {
+                for (MultipartFile f : nouvellesPieces) {
+                    if (f == null || f.isEmpty()) continue;
+                    String chemin = stocker(f, false);
+                    nouveauxFichiers.add(chemin);
+                    String type = f.getContentType() == null ? "application/octet-stream" : f.getContentType();
+                    a.ajouterPieceJointe(new PieceJointe(ArticleFileStorageService.nomOriginal(f), chemin, type, f.getSize()));
+                }
             }
+            Article sauvegarde = articles.save(a);
+            supprimerApresCommit(fichiersASupprimer);
+            return sauvegarde;
+        } catch (RuntimeException e) {
+            nouveauxFichiers.forEach(stockage::supprimer);
+            throw e;
         }
-        return articles.save(a);
     }
 
     /** RG9 + décision 3 : supprime l'article, ses pièces jointes en base (cascade) et tous ses fichiers. */
     @Transactional
     public void supprimer(Long id) {
         articles.findWithPiecesJointesById(id).ifPresent(a -> {
-            a.getPiecesJointes().forEach(p -> effacerFichier(p.getCheminFichier()));
-            if (a.getPhoto() != null) effacerFichier(a.getPhoto());
+            List<String> fichiers = new ArrayList<>();
+            a.getPiecesJointes().forEach(p -> fichiers.add(p.getCheminFichier()));
+            if (a.getPhoto() != null) fichiers.add(a.getPhoto());
             articles.delete(a);
+            supprimerApresCommit(fichiers);
         });
     }
 
     // ------------------------------------------------------------------ Fichiers
 
-    /** Enregistre le fichier sous un nom unique et renvoie ce nom (stocké en base). */
-    private String stocker(MultipartFile fichier) {
-        String extension = StringUtils.getFilenameExtension(nomOriginal(fichier));
-        String nom = UUID.randomUUID() + (extension == null ? "" : "." + extension.toLowerCase());
-        try {
-            Files.createDirectories(dossierUploads);
-            Files.copy(fichier.getInputStream(), dossierUploads.resolve(nom), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Impossible d'enregistrer le fichier " + nomOriginal(fichier), e);
-        }
-        return nom;
+    private String stocker(MultipartFile fichier, boolean couverture) {
+        return stockage.stocker(fichier, couverture);
     }
 
     private void effacerFichier(String nom) {
-        if (nom == null) return;
-        Path cible = dossierUploads.resolve(nom).normalize();
-        if (!cible.startsWith(dossierUploads)) return; // jamais en dehors du dossier
-        try {
-            Files.deleteIfExists(cible);
-        } catch (IOException ignored) {
-            // le fichier reste sur le disque : pas bloquant pour l'utilisateur
-        }
+        stockage.supprimer(nom);
     }
 
-    private static String nomOriginal(MultipartFile f) {
-        String nom = StringUtils.cleanPath(f.getOriginalFilename() == null ? "fichier" : f.getOriginalFilename());
-        return Paths.get(nom).getFileName().toString();
+    private void supprimerApresCommit(List<String> fichiers) {
+        if (fichiers.isEmpty()) return;
+        List<String> copie = List.copyOf(fichiers);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                copie.forEach(ArticleService.this::effacerFichier);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ Texte
@@ -212,24 +240,9 @@ public class ArticleService {
         return t.isEmpty() ? null : t;
     }
 
-    private static boolean texteVide(String html) {
-        return html == null || html.replaceAll("<[^>]*>", "").replace("&nbsp;", " ").isBlank();
-    }
-
-    private static final Pattern SCRIPTS = Pattern.compile("(?is)<(script|style|iframe|object|embed)[^>]*>.*?</\\1>|<(script|iframe|object|embed)[^>]*/?>");
-    private static final Pattern EVENEMENTS = Pattern.compile("(?i)\\s+on[a-z]+\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)");
-    private static final Pattern JAVASCRIPT = Pattern.compile("(?i)(href|src)\\s*=\\s*([\"']?)\\s*javascript:");
-
-    /**
-     * Retire du HTML de l'éditeur ce qui peut exécuter du code (balises script, attributs on…, liens javascript:).
-     * Suffisant pour le TP ; en production, préférer une liste blanche (bibliothèque jsoup, Safelist.relaxed()).
-     */
-    static String nettoyerHtml(String html) {
-        if (html == null) return null;
-        String propre = SCRIPTS.matcher(html).replaceAll("");
-        propre = EVENEMENTS.matcher(propre).replaceAll("");
-        propre = JAVASCRIPT.matcher(propre).replaceAll("$1=$2#");
-        return propre.strip();
+    public static String tailleLisible(long octets) {
+        if (octets >= 1024L * 1024) return String.format("%.1f Mo", octets / (1024d * 1024));
+        return Math.max(1, Math.round(octets / 1024d)) + " Ko";
     }
 
     /** Libellés des tags existants, pour les suggestions du champ tags. */
@@ -242,6 +255,7 @@ public class ArticleService {
     @Transactional(readOnly = true)
     public List<String> tagsInexistants(Collection<String> libelles) {
         List<String> existants = nomsCategories().stream().map(String::toLowerCase).toList();
+        if (libelles == null) return List.of();
         return libelles.stream().map(ArticleService::nettoyer)
                 .filter(l -> l != null && !existants.contains(l.toLowerCase()))
                 .distinct().toList();

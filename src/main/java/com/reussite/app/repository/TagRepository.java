@@ -1,6 +1,5 @@
 package com.reussite.app.repository;
 
-import com.reussite.app.model.Article;
 import com.reussite.app.model.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

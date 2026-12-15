@@ -68,18 +68,90 @@
         compteurDesc.textContent = description.value.length;
     });
 
-    /* ---------- Tags : un seul champ, séparés par des virgules (fragment tags-saisie) ---------- */
-    const champTags = document.getElementById('tags');
-    const resume = document.getElementById('resume-categories');
-
-    const tagsChoisis = () => champTags.value.split(',').map((t) => t.trim()).filter(Boolean);
+    /* ---------- Tags : saisie avec suggestions et un champ caché par tag ---------- */
+    const saisie = document.getElementById('saisie-tag');
+    const listeTags = document.getElementById('liste-tags');
+    const suggestions = document.getElementById('suggestions-tags');
+    const categories = Array.isArray(window.CATEGORIES) ? window.CATEGORIES : [];
+    const tagsChoisis = () => Array.from(listeTags.querySelectorAll('input[name="tags"]'))
+        .map((champ) => champ.value);
 
     function majResume() {
-        const tags = tagsChoisis();
-        resume.textContent = tags.length ? tags.join(', ') : 'aucune catégorie';
+        const resume = document.getElementById('resume-categories');
+        if (resume) resume.textContent = tagsChoisis().join(', ') || 'aucune catégorie';
     }
 
-    champTags.addEventListener('input', majResume);
+    function ajouterTag(valeur) {
+        const texte = valeur.trim().replace(/\s+/g, ' ');
+        if (!texte || tagsChoisis().some((tag) => tag.toLowerCase() === texte.toLowerCase())) return;
+        const ligne = document.createElement('li');
+        ligne.className = 'chip';
+        const libelle = document.createElement('span');
+        libelle.textContent = texte;
+        const champ = document.createElement('input');
+        champ.type = 'hidden';
+        champ.name = 'tags';
+        champ.value = texte;
+        const retirer = document.createElement('button');
+        retirer.type = 'button';
+        retirer.setAttribute('aria-label', 'Retirer le tag ' + texte);
+        retirer.textContent = '×';
+        ligne.append(libelle, champ, retirer);
+        listeTags.appendChild(ligne);
+        majResume();
+    }
+
+    listeTags.addEventListener('click', function (e) {
+        const bouton = e.target.closest('button');
+        if (bouton) {
+            bouton.closest('li').remove();
+            majResume();
+        }
+    });
+
+    function afficherSuggestions() {
+        const recherche = saisie.value.trim().toLowerCase();
+        suggestions.replaceChildren();
+        const dejaChoisis = tagsChoisis().map((tag) => tag.toLowerCase());
+        const candidates = categories.filter((tag) => tag.toLowerCase().includes(recherche)
+            && !dejaChoisis.includes(tag.toLowerCase())).slice(0, 6);
+        candidates.forEach(function (tag) {
+            const ligne = document.createElement('li');
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.setAttribute('role', 'option');
+            bouton.textContent = tag;
+            ligne.appendChild(bouton);
+            suggestions.appendChild(ligne);
+        });
+        suggestions.hidden = candidates.length === 0;
+        saisie.setAttribute('aria-expanded', String(!suggestions.hidden));
+    }
+
+    saisie.addEventListener('input', afficherSuggestions);
+    saisie.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && saisie.value.trim()) {
+            e.preventDefault();
+            const texte = saisie.value.trim();
+            const exacte = categories.find((tag) => tag.toLowerCase() === texte.toLowerCase());
+            ajouterTag(exacte || texte);
+            saisie.value = '';
+            afficherSuggestions();
+        } else if (e.key === 'Escape') {
+            suggestions.hidden = true;
+            saisie.setAttribute('aria-expanded', 'false');
+        }
+    });
+    suggestions.addEventListener('click', function (e) {
+        const bouton = e.target.closest('button');
+        if (!bouton) return;
+        ajouterTag(bouton.textContent);
+        saisie.value = '';
+        suggestions.hidden = true;
+        saisie.setAttribute('aria-expanded', 'false');
+        saisie.focus();
+    });
+    majResume();
 
     /* ---------- Photo de couverture ---------- */
     const inputCouv = document.getElementById('couverture');
@@ -201,7 +273,8 @@
         if (saisie.value.trim()) {
             const texte = saisie.value.trim();
             const exacte = categories.find((c) => c.toLowerCase() === texte.toLowerCase());
-            ajouterTag(exacte || texte.toLowerCase());
+            ajouterTag(exacte || texte);
+            saisie.value = '';
         }
         champContenu.value = editeur.innerHTML.trim();
         const total = nouveauxFichiers.reduce((t, f) => t + f.size, 0)
