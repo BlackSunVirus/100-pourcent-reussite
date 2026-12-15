@@ -2,15 +2,17 @@ package com.reussite.app.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * ARTICLE (id_article, titre, description_courte, description, photo)
+ * ARTICLE (id_article, titre, description_courte, description, photo, date_creation)
  * <p>
  * RG7 : une photo au plus, stockée comme chemin vers le fichier image.
  * RG8 : 0.n pièces jointes, chacune appartenant à un seul article.
  * RG9 : supprimer un article supprime ses pièces jointes (lignes en base uniquement,
  * les fichiers sur disque doivent être effacés par le service — décision 3 du MLD).
+ * RG11 : la date de création est fixée à l'enregistrement et ne change plus (décision 6 du MLD).
  */
 @Entity
 @Table(name = "article")
@@ -38,6 +40,13 @@ public class Article {
     private String photo;
 
     /**
+     * Date et heure de création (RG11). Renseignée par {@link #onCreate()},
+     * jamais modifiée ensuite : pas de setter, et updatable = false côté base.
+     */
+    @Column(name = "date_creation", nullable = false, updatable = false)
+    private LocalDateTime dateCreation;
+
+    /**
      * Côté inverse de Joindre. Cascade ALL + orphanRemoval : persister/supprimer l'article
      * persiste/supprime ses pièces jointes, et retirer une pièce de la liste la supprime.
      */
@@ -60,6 +69,13 @@ public class Article {
 
     public Article(String titre) {
         this.titre = titre;
+    }
+
+    // --- Cycle de vie JPA ---
+
+    @PrePersist
+    void onCreate() {
+        this.dateCreation = LocalDateTime.now();
     }
 
     // --- Gestion de l'association bidirectionnelle (les deux côtés restent cohérents) ---
@@ -100,11 +116,6 @@ public class Article {
         this.descriptionCourte = descriptionCourte;
     }
 
-    public Set<Tag> getTags() {
-        return tags;
-    }
-
-
     public String getDescription() {
         return description;
     }
@@ -119,6 +130,17 @@ public class Article {
 
     public void setPhoto(String photo) {
         this.photo = photo;
+    }
+
+    /**
+     * Lecture seule : pas de setter (RG11).
+     */
+    public LocalDateTime getDateCreation() {
+        return dateCreation;
+    }
+
+    public Set<Tag> getTags() {
+        return tags;
     }
 
     /**
