@@ -13,13 +13,13 @@ public class ArticleForm {
     private Long id;
 
     @NotBlank(message = "Le titre est obligatoire.")
-    @Size(max = 120, message = "Le titre ne peut pas dépasser 120 caractères.")
+    @Size(max = 255, message = "Le titre ne peut pas dépasser 255 caractères.")
     private String titre;
 
-    @Size(max = 200, message = "La description courte ne peut pas dépasser 200 caractères.")
-    private String description;
+    @Size(max = 500, message = "La description courte ne peut pas dépasser 500 caractères.")
+    private String descriptionCourte;
 
-    private String contenu;
+    private String description;
     private List<String> tags = new ArrayList<>();
     private String couvertureActuelle;
     private List<PieceJointeForm> piecesActuelles = new ArrayList<>();
@@ -45,6 +45,14 @@ public class ArticleForm {
         this.titre = titre;
     }
 
+    public String getDescriptionCourte() {
+        return descriptionCourte;
+    }
+
+    public void setDescriptionCourte(String descriptionCourte) {
+        this.descriptionCourte = descriptionCourte;
+    }
+
     public String getDescription() {
         return description;
     }
@@ -54,11 +62,11 @@ public class ArticleForm {
     }
 
     public String getContenu() {
-        return contenu;
+        return description;
     }
 
     public void setContenu(String contenu) {
-        this.contenu = contenu;
+        this.description = contenu;
     }
 
     public List<String> getTags() {
@@ -75,6 +83,14 @@ public class ArticleForm {
 
     public void setCouvertureActuelle(String couvertureActuelle) {
         this.couvertureActuelle = couvertureActuelle;
+    }
+
+    public String getPhotoActuelle() {
+        return couvertureActuelle;
+    }
+
+    public void setPhotoActuelle(String photoActuelle) {
+        this.couvertureActuelle = photoActuelle;
     }
 
     public List<PieceJointeForm> getPiecesActuelles() {
@@ -127,15 +143,15 @@ public class ArticleForm {
 
     public static class PieceJointeForm {
         private Long id;
-        private String nom;
-        private String taille;
+        private String nomFichier;
+        private long taille;
 
         public PieceJointeForm() {
         }
 
-        public PieceJointeForm(Long id, String nom, String taille) {
+        public PieceJointeForm(Long id, String nomFichier, long taille) {
             this.id = id;
-            this.nom = nom;
+            this.nomFichier = nomFichier;
             this.taille = taille;
         }
 
@@ -147,19 +163,19 @@ public class ArticleForm {
             this.id = id;
         }
 
-        public String getNom() {
-            return nom;
+        public String getNomFichier() {
+            return nomFichier;
         }
 
-        public void setNom(String nom) {
-            this.nom = nom;
+        public void setNomFichier(String nomFichier) {
+            this.nomFichier = nomFichier;
         }
 
-        public String getTaille() {
+        public long getTaille() {
             return taille;
         }
 
-        public void setTaille(String taille) {
+        public void setTaille(long taille) {
             this.taille = taille;
         }
     }

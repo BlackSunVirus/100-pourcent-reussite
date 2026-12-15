@@ -21,7 +21,7 @@
         <h2 id="categories-t">Catégories</h2>
         <div class="chips">
             <a class="chip chip--lien" th:classappend="${tagActif == null} ? ' is-active'" th:href="@{/articles}">Toutes</a>
-            <a class="chip chip--lien" th:each="tag : ${nomsCategories}"
+            <a class="chip chip--lien" th:each="tag : ${tagsDisponibles}"
                th:classappend="${tagActif != null and tagActif.equalsIgnoreCase(tag.libelle)} ? ' is-active'"
                th:href="@{/articles(tag=${tag.libelle})}" th:text="${tag.libelle}">Java</a>
         </div>

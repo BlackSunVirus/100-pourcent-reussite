@@ -17,7 +17,7 @@ public class ArticleFileStorageService {
 
     private final Path dossier;
 
-    public ArticleFileStorageService(@Value("${app.upload-dir:${user.home}/.100-pourcent-reussite-desktop/uploads}") String dossier) {
+    public ArticleFileStorageService(@Value("${app.uploads.dossier:uploads}") String dossier) {
         this.dossier = Path.of(dossier).toAbsolutePath().normalize();
     }
 

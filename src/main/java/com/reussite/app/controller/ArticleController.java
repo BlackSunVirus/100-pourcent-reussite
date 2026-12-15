@@ -4,13 +4,11 @@ import com.reussite.app.dto.ArticleForm;
 import com.reussite.app.model.Article;
 import com.reussite.app.model.PieceJointe;
 import com.reussite.app.model.StatutArticle;
-import com.reussite.app.model.Tag;
 import com.reussite.app.service.ArticleContentSanitizer;
 import com.reussite.app.service.ArticleFileStorageService;
 import com.reussite.app.service.ArticleService;
 import com.reussite.app.service.EtudiantService;
 import com.reussite.app.service.TagService;
-import jakarta.validation.Valid;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -19,18 +17,19 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Controller
@@ -58,62 +57,60 @@ public class ArticleController {
         model.addAttribute("articles", liste);
         model.addAttribute("extraits", liste.stream().collect(Collectors.toMap(
                 Article::getId, article -> sanitizer.texte(article.getDescription()))));
-        model.addAttribute("nomsCategories", tagService.tous());
+        model.addAttribute("tagsDisponibles", tagService.tous());
         model.addAttribute("tagActif", tag);
         return "articles";
     }
 
     @GetMapping("/articles/nouveau")
     public String nouveau(Model model) {
-        preparerPageFormulaire(model, new ArticleForm());
+        preparerPageFormulaire(model, new ArticleForm(), Map.of());
         return "formulaire-article";
     }
 
     @GetMapping("/articles/{id}/modifier")
     public String modifier(@PathVariable Long id, Model model) {
-        Article article = articleService.trouver(id);
-        ArticleForm form = convertir(article);
-        preparerPageFormulaire(model, form);
+        preparerPageFormulaire(model, articleService.formulaire(id), Map.of());
         return "formulaire-article";
     }
 
     @PostMapping("/articles")
-    public String enregistrer(@Valid @ModelAttribute("articleForm") ArticleForm form,
-                              BindingResult result,
-                              @RequestParam("action") String action,
-                              Model model,
-                              RedirectAttributes redirect) {
-        StatutArticle statut;
-        if ("publier".equals(action)) statut = StatutArticle.PUBLIE;
-        else if ("brouillon".equals(action)) statut = StatutArticle.BROUILLON;
-        else {
-            result.reject("action.invalide", "Action de formulaire invalide.");
-            statut = StatutArticle.BROUILLON;
-        }
+    public String enregistrer(@ModelAttribute("articleForm") ArticleForm form,
+                              @RequestParam(defaultValue = "brouillon") String action,
+                              @RequestParam(name = "couverture", required = false) MultipartFile couverture,
+                              @RequestParam(name = "supprimerCouverture", defaultValue = "false") boolean supprimerCouverture,
+                              @RequestParam(name = "piecesJointes", required = false) List<MultipartFile> pieces,
+                              @RequestParam(name = "piecesASupprimer", required = false) List<Long> piecesASupprimer,
+                              Model model, RedirectAttributes redirect) {
+        boolean publier = "publier".equals(action);
+        StatutArticle statut = publier ? StatutArticle.PUBLIE : StatutArticle.BROUILLON;
         form.setStatut(statut);
 
-        if (!result.hasErrors()) {
-            try {
-                Article article = articleService.enregistrer(form, statut);
-                redirect.addFlashAttribute("successMessage", statut == StatutArticle.PUBLIE
-                        ? "Article publié." : "Brouillon enregistré.");
-                return "redirect:/articles/" + article.getId();
-            } catch (IllegalArgumentException e) {
-                result.reject("article.invalide", e.getMessage());
-            }
+        Map<String, String> erreurs = articleService.verifier(form, publier, couverture, pieces);
+        if (!"publier".equals(action) && !"brouillon".equals(action)) {
+            erreurs.put("action", "Action de formulaire invalide.");
+        }
+        if (!erreurs.isEmpty()) {
+            form.setDescription(sanitizer.nettoyer(form.getDescription()));
+            articleService.completerAffichage(form);
+            model.addAttribute("errorMessage", "Vérifie les champs signalés avant d’enregistrer.");
+            preparerPageFormulaire(model, form, erreurs);
+            return "formulaire-article";
         }
 
-        form.setContenu(sanitizer.nettoyer(form.getContenu()));
-        preparerPageFormulaire(model, form);
-        if (form.getId() != null) {
-            articleService.trouver(form.getId()).getPiecesJointes().stream()
-                    .filter(piece -> !form.getPiecesASupprimer().contains(piece.getId()))
-                    .map(this::convertir)
-                    .forEach(form.getPiecesActuelles()::add);
+        List<String> nouveauxTags = articleService.tagsInexistants(form.getTags());
+        try {
+            Article article = articleService.enregistrer(form, statut, couverture, supprimerCouverture,
+                    pieces, piecesASupprimer);
+            String message = publier ? "Article publié." : "Brouillon enregistré.";
+            if (!nouveauxTags.isEmpty()) message += " Catégorie(s) créée(s) : " + String.join(", ", nouveauxTags) + ".";
+            redirect.addFlashAttribute("successMessage", message);
+            return "redirect:/articles/" + article.getId();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            preparerPageFormulaire(model, form, Map.of("photo", e.getMessage()));
+            return "formulaire-article";
         }
-        model.addAttribute("errorMessage", result.getGlobalError() == null
-                ? "Vérifie les champs signalés avant d’enregistrer." : result.getGlobalError().getDefaultMessage());
-        return "formulaire-article";
     }
 
     @GetMapping("/articles/{id}")
@@ -159,28 +156,11 @@ public class ArticleController {
                 .body(resource);
     }
 
-    private void preparerPageFormulaire(Model model, ArticleForm form) {
+    private void preparerPageFormulaire(Model model, ArticleForm form, Map<String, String> erreurs) {
         model.addAttribute("etudiant", etudiantService.courant());
         model.addAttribute("articleForm", form);
-        model.addAttribute("nomsCategories", tagService.tous().stream().map(Tag::getLibelle).toList());
-    }
-
-    private ArticleForm convertir(Article article) {
-        ArticleForm form = new ArticleForm();
-        form.setId(article.getId());
-        form.setTitre(article.getTitre());
-        form.setDescription(article.getDescriptionCourte());
-        form.setContenu(sanitizer.nettoyer(article.getDescription()));
-        form.setTags(article.getTags().stream().map(Tag::getLibelle).toList());
-        form.setCouvertureActuelle(article.getPhoto());
-        form.setStatut(article.getStatut());
-        form.setPiecesActuelles(article.getPiecesJointes().stream().map(this::convertir).toList());
-        return form;
-    }
-
-    private ArticleForm.PieceJointeForm convertir(PieceJointe piece) {
-        return new ArticleForm.PieceJointeForm(piece.getId(), piece.getNomFichier(),
-                ArticleService.tailleLisible(piece.getTaille()));
+        model.addAttribute("erreurs", erreurs);
+        model.addAttribute("nomsCategories", articleService.nomsCategories());
     }
 
     private static MediaType mediaType(String type) {

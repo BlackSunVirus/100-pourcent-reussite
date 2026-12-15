@@ -34,4 +34,14 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     /** Articles dont on doit retirer le tag avant sa suppression. */
     @EntityGraph(attributePaths = "tags")
     List<Article> findByTags_Id(Long tagId);
+
+    /** Formulaire de modification : article + pièces jointes + tags. */
+    @EntityGraph(attributePaths = {"piecesJointes", "tags"})
+    Optional<Article> findWithPiecesJointesAndTagsById(Long id);
+
+    /**
+     * AJOUT (déplacée depuis TagRepository) : articles d'une catégorie.
+     * Article n'a pas de date de création, donc tri par titre.
+     */
+    List<Article> findByTagsLibelleIgnoreCaseOrderByTitreAsc(String libelle);
 }

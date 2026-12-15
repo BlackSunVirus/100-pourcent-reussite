@@ -92,8 +92,8 @@ class ApplicationTests {
     void createsTaggedArticleAndCanFilterItByTag() {
         ArticleForm form = new ArticleForm();
         form.setTitre("Notes Spring");
-        form.setDescription("Résumé de l’article");
-        form.setContenu("<p>Contenu <strong>utile</strong></p><img src=\"data:image/png;base64,iVBORw0KGgo=\"><script>alert('x')</script>");
+        form.setDescriptionCourte("Résumé de l’article");
+        form.setDescription("<p>Contenu <strong>utile</strong></p><img src=\"data:image/png;base64,iVBORw0KGgo=\"><script>alert('x')</script>");
         form.setTags(List.of("Spring", "spring"));
 
         Article article = articleService.enregistrer(form, StatutArticle.PUBLIE);
@@ -117,7 +117,7 @@ class ApplicationTests {
         assertThat(article.getDescription()).isEmpty();
         assertThatThrownBy(() -> articleService.enregistrer(form, StatutArticle.PUBLIE))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("contenu est obligatoire");
+                .hasMessageContaining("contenu de l'article");
     }
 
     @Test
@@ -164,7 +164,7 @@ class ApplicationTests {
     void sanitizesEditorHtmlWhenValidationFails() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.multipart("/articles")
                         .param("titre", "")
-                        .param("contenu", "<p>Texte</p><img src=x onerror=alert(1)>")
+                        .param("description", "<p>Texte</p><img src=x onerror=alert(1)>")
                         .param("action", "publier"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("onerror"))));
@@ -174,7 +174,7 @@ class ApplicationTests {
     void submitsArticleAndRendersItsDetail() throws Exception {
         String redirection = mockMvc.perform(MockMvcRequestBuilders.multipart("/articles")
                         .param("titre", "Article depuis le formulaire")
-                        .param("contenu", "<p>Corps de l’article</p>")
+                        .param("description", "<p>Corps de l’article</p>")
                         .param("tags", "MockMvc")
                         .param("action", "publier"))
                 .andExpect(status().is3xxRedirection())

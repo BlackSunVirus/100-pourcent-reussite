@@ -20,16 +20,19 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * ARTICLE (id_article, titre, description_courte, description, photo, date_creation)
+ * <p>
  * RG7 : une photo au plus, stockée comme chemin vers le fichier image.
  * RG8 : 0..n pièces jointes, chacune appartenant à un seul article.
  * RG9 : supprimer un article supprime ses pièces jointes (lignes en base uniquement,
  * les fichiers sur disque doivent être effacés par le service — décision 3 du MLD).
+ * RG11 : la date de création est fixée à l'enregistrement et ne change plus (décision 6 du MLD).
  */
 @Entity
 @Table(name = "article")
@@ -50,7 +53,7 @@ public class Article {
     @Column(name = "description")
     private String description;
 
-    @Column(name = "date_creation", nullable = false)
+    @Column(name = "date_creation", nullable = false, updatable = false)
     private LocalDate dateCreation;
 
     /**
@@ -69,6 +72,7 @@ public class Article {
             joinColumns = @JoinColumn(name = "id_article"),
             inverseJoinColumns = @JoinColumn(name = "id_tag"))
     private Set<Tag> tags = new LinkedHashSet<>();
+
 
     /**
      * Côté inverse de Joindre. Cascade ALL + orphanRemoval : persister/supprimer l'article
@@ -180,5 +184,11 @@ public class Article {
     /** Lecture seule : passer par ajouterPieceJointe / retirerPieceJointe. */
     public List<PieceJointe> getPiecesJointes() {
         return Collections.unmodifiableList(piecesJointes);
+    }
+
+    /** AJOUT. Remplace toutes les catégories de l'article. */
+    public void remplacerTags(Collection<Tag> nouveaux) {
+        tags.clear();
+        tags.addAll(nouveaux);
     }
 }
