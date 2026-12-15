@@ -4,12 +4,12 @@
   Page « Nouvel article » (GET /articles/nouveau) et « Modifier l'article » (GET /articles/{id}/modifier).
   Envoi : POST /articles (multipart) avec action=brouillon ou action=publier.
   Variables attendues :
-    - articleForm     : titre, description, contenu (HTML de l'éditeur), tags (List<String>),
-                        id (null pour un nouvel article), couvertureActuelle (nom de fichier, ou null),
-                        piecesActuelles (List de {id, nom, taille}, ou liste vide)
+    - articleForm     : ArticleForm (titre, descriptionCourte, description = HTML de l'éditeur, tags,
+                        id null pour un nouvel article, photoActuelle, piecesActuelles)
+    - erreurs         : Map<String, String> champ -> message (ArticleService.verifier)
     - nomsCategories  : List<String> des catégories existantes (pour les suggestions de tags)
   Un tag absent de nomsCategories crée la catégorie à l'enregistrement (côté service).
-  Le contenu est du HTML : le nettoyer côté serveur (liste blanche de balises) avant de l'enregistrer.
+  Le contenu est du HTML : nettoyé côté serveur par ArticleService.nettoyerHtml.
 -->
 <head th:replace="~{fragments/layout :: head('Nouvel article')}">
     <meta charset="UTF-8">
@@ -49,7 +49,7 @@
             <div class="page-title">
                 <a th:href="@{/articles}" class="small back-link">← Tous les articles</a>
                 <h1 th:text="*{id} == null ? 'Nouvel article' : 'Modifier l’article'">Nouvel article</h1>
-                <p>Brouillon · rangé dans <span id="resume-categories"
+                <p><span th:text="*{statut.libelle}">Brouillon</span> · rangé dans <span id="resume-categories"
                                                 th:text="*{#lists.isEmpty(tags)} ? 'aucune catégorie' : *{#strings.listJoin(tags, ', ')}">Spring Boot</span></p>
             </div>
             <div class="article-actions">
@@ -66,24 +66,24 @@
 
                 <div class="field">
                     <label for="titre"><span class="tag tag--day">TITRE</span>Titre de l’article <span class="req" aria-hidden="true">*</span></label>
-                    <input type="text" id="titre" th:field="*{titre}" maxlength="120" required
-                           class="input-title" th:classappend="${#fields.hasErrors('titre')} ? 'is-invalid'"
+                    <input type="text" id="titre" th:field="*{titre}" maxlength="255" required
+                           class="input-title" th:classappend="${erreurs?.get('titre') != null} ? 'is-invalid'"
                            placeholder="Ex. : Comprendre les annotations Spring Boot">
-                    <p class="error" th:if="${#fields.hasErrors('titre')}" th:errors="*{titre}">Le titre est obligatoire.</p>
+                    <p class="error" th:if="${erreurs?.get('titre') != null}" th:text="${erreurs['titre']}">Le titre est obligatoire.</p>
                 </div>
 
                 <div class="field">
-                    <label for="description"><span class="tag tag--ok">RÉSUMÉ</span>Description courte</label>
-                    <textarea id="description" th:field="*{description}" maxlength="200" rows="2"
-                              th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"
+                    <label for="descriptionCourte"><span class="tag tag--ok">RÉSUMÉ</span>Description courte</label>
+                    <textarea id="descriptionCourte" th:field="*{descriptionCourte}" maxlength="500" rows="2"
+                              th:classappend="${erreurs?.get('descriptionCourte') != null} ? 'is-invalid'"
                               placeholder="Une ou deux phrases qui donnent envie de lire l’article (affichées dans la liste des articles)."></textarea>
-                    <p class="small counter"><span id="compteur-description" th:text="*{description} == null ? 0 : *{#strings.length(description)}">0</span> / 200</p>
-                    <p class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+                    <p class="small counter"><span id="compteur-description" th:text="*{descriptionCourte} == null ? 0 : *{#strings.length(descriptionCourte)}">0</span> / 500</p>
+                    <p class="error" th:if="${erreurs?.get('descriptionCourte') != null}" th:text="${erreurs['descriptionCourte']}"></p>
                 </div>
 
                 <div class="field">
                     <span class="label" id="label-corps"><span class="tag tag--hard">CONTENU</span>Corps de l’article <span class="req" aria-hidden="true">*</span></span>
-                    <div class="editor" th:classappend="${#fields.hasErrors('contenu')} ? 'is-invalid'">
+                    <div class="editor" th:classappend="${erreurs?.get('description') != null} ? 'is-invalid'">
                         <div class="editor__bar" role="toolbar" aria-label="Mise en forme" aria-controls="editeur">
                             <button type="button" class="tool" data-cmd="undo" aria-label="Annuler" title="Annuler (Ctrl+Z)">
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
@@ -125,18 +125,18 @@
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h12M12 5l-3 14M4 20l16-16"/></svg>
                             </button>
                         </div>
-                        <!-- Le HTML de l'éditeur est recopié dans le champ caché « contenu » à l'envoi -->
+                        <!-- Le HTML de l'éditeur est recopié dans le champ caché « description » à l'envoi -->
                         <div class="editor__area" id="editeur" contenteditable="true" role="textbox" aria-multiline="true"
                              aria-labelledby="label-corps" data-placeholder="Écris ton article ici…"
-                             th:utext="*{contenu}"></div>
-                        <input type="hidden" th:field="*{contenu}" id="contenu">
+                             th:utext="*{description}"></div>
+                        <input type="hidden" th:field="*{description}" id="description">
                         <input type="file" id="image-editeur" accept="image/*" hidden>
                     </div>
                     <div class="head-row small editor__foot">
                         <span>Aucune limite de longueur</span>
                         <span><span id="nb-mots">0</span> mots · <span id="lecture">1</span> min de lecture</span>
                     </div>
-                    <p class="error" th:if="${#fields.hasErrors('contenu')}" th:errors="*{contenu}">Le contenu est obligatoire.</p>
+                    <p class="error" th:if="${erreurs?.get('description') != null}" th:text="${erreurs['description']}">Le contenu est obligatoire.</p>
                 </div>
             </section>
 
@@ -150,9 +150,9 @@
                     <div class="tag-input">
                         <div class="add__field">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>
-                            <input type="text" id="saisie-tag" maxlength="40" autocomplete="off" placeholder="java, spring, sql…"
+                            <input type="text" id="saisie-tag" maxlength="30" autocomplete="off" placeholder="java, spring, sql…"
                                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions-tags">
-                            <span class="small kbd-hint" aria-hidden="true">Entrée ↵</span>
+                            <span class="small kbd-hint" aria-hidden="true">Entrée</span>
                         </div>
                         <ul class="suggestions" id="suggestions-tags" role="listbox" hidden></ul>
                     </div>
@@ -165,28 +165,28 @@
                             <button type="button" th:attr="aria-label='Retirer le tag ' + ${t}">×</button>
                         </li>
                     </ul>
-                    <p class="error" th:if="${#fields.hasErrors('tags')}" th:errors="*{tags}">Ajoute au moins un tag pour publier.</p>
+                    <p class="error" th:if="${erreurs?.get('tags') != null}" th:text="${erreurs['tags']}">Ajoute au moins un tag pour publier.</p>
                 </section>
 
                 <section class="card" aria-labelledby="couv-t">
                     <h2 id="couv-t">Photo de couverture</h2>
                     <p class="sub">Affichée en haut de l’article et dans la liste. JPG ou PNG, 5 Mo max.</p>
 
-                    <div class="cover" id="apercu-couverture" th:hidden="*{couvertureActuelle} == null">
+                    <div class="cover" id="apercu-couverture" th:hidden="*{photoActuelle} == null">
                         <img id="img-couverture" alt="Aperçu de la photo de couverture"
-                             th:src="*{couvertureActuelle} != null ? @{/uploads/{f}(f=*{couvertureActuelle})} : ''">
+                             th:src="*{photoActuelle} != null ? @{/uploads/{f}(f=*{photoActuelle})} : ''">
                         <div class="cover__foot">
-                            <span id="nom-couverture" th:text="*{couvertureActuelle}">photo.jpg</span>
+                            <span id="nom-couverture">Photo actuelle</span>
                             <button type="button" class="link-danger" id="retirer-couverture">Retirer</button>
                         </div>
                     </div>
-                    <label class="dropzone" id="zone-couverture" th:hidden="*{couvertureActuelle} != null">
+                    <label class="dropzone" id="zone-couverture" th:hidden="*{photoActuelle} != null">
                         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
                         <span><b>Choisir une image</b> ou la glisser ici</span>
                         <input type="file" name="couverture" id="couverture" accept="image/png, image/jpeg" class="sr-only">
                     </label>
                     <input type="hidden" name="supprimerCouverture" id="supprimer-couverture" value="false">
-                    <p class="error" th:if="${erreurCouverture != null}" th:text="${erreurCouverture}"></p>
+                    <p class="error" th:if="${erreurs?.get('photo') != null}" th:text="${erreurs['photo']}"></p>
                 </section>
 
                 <section class="card" aria-labelledby="pj-t">
@@ -196,13 +196,13 @@
                     <ul class="files" id="liste-pieces">
                         <!-- Pièces déjà enregistrées (modification d'un article) -->
                         <li class="file" th:each="p : *{piecesActuelles}">
-                            <span class="file__ext" th:text="${#strings.toUpperCase(#strings.substringAfter(p.nom, '.'))}">PDF</span>
+                            <span class="file__ext" th:text="${#strings.toUpperCase(#strings.substringAfter(p.nomFichier, '.'))}">PDF</span>
                             <span class="file__name">
-                                <strong th:text="${p.nom}">cours-mvc.pdf</strong>
-                                <small th:text="${p.taille}">860 Ko</small>
+                                <strong th:text="${p.nomFichier}">cours-mvc.pdf</strong>
+                                <small th:text="${p.taille >= 1048576} ? ${#numbers.formatDecimal(p.taille / 1048576.0, 1, 'COMMA', 1, 'POINT')} + ' Mo' : (${p.taille < 1024} ? '1 Ko' : ${#numbers.formatDecimal(p.taille / 1024.0, 1, 0)} + ' Ko')">860 Ko</small>
                             </span>
                             <!-- Retire la ligne et ajoute un champ caché « piecesASupprimer » (traité à l'enregistrement) -->
-                            <button type="button" class="file__del" data-id="1" th:attr="data-id=${p.id},aria-label='Supprimer ' + ${p.nom}"
+                            <button type="button" class="file__del" data-id="1" th:attr="data-id=${p.id},aria-label='Supprimer ' + ${p.nomFichier}"
                                     title="Supprimer">×</button>
                         </li>
                     </ul>
@@ -211,7 +211,6 @@
                         Ajouter une pièce jointe
                         <input type="file" name="piecesJointes" id="pieces" multiple class="sr-only">
                     </label>
-                    <p class="error" th:if="${erreurPieces != null}" th:text="${erreurPieces}"></p>
                 </section>
             </aside>
         </div>

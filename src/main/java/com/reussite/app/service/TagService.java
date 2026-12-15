@@ -1,6 +1,8 @@
 package com.reussite.app.service;
 
+import com.reussite.app.model.Article;
 import com.reussite.app.model.Tag;
+import com.reussite.app.repository.ArticleRepository;
 import com.reussite.app.repository.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +15,11 @@ public class TagService {
     public static final int LIBELLE_MAX = 30;
 
     private final TagRepository tags;
+    private final ArticleRepository articles;
 
-    public TagService(TagRepository tags) {
+    public TagService(TagRepository tags, ArticleRepository articles) {
         this.tags = tags;
+        this.articles = articles;
     }
 
     @Transactional(readOnly = true)
@@ -37,6 +41,17 @@ public class TagService {
                     .orElseGet(() -> tags.save(new Tag(l))));
         }
         return resultat;
+    }
+
+    @Transactional
+    public Optional<Integer> supprimer(Long id) {
+        Tag tag = tags.findById(id).orElse(null);
+        if (tag == null) return Optional.empty();
+
+        List<Article> articlesAssocies = articles.findByTags_Id(id);
+        articlesAssocies.forEach(article -> article.retirerTag(tag));
+        tags.delete(tag);
+        return Optional.of(articlesAssocies.size());
     }
 
     /**

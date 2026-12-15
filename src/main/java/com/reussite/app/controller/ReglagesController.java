@@ -17,6 +17,7 @@ import com.reussite.app.repository.NotificationConfigRepository;
 import com.reussite.app.service.EtudiantService;
 import com.reussite.app.service.NotificationService;
 import com.reussite.app.service.QuestionService;
+import com.reussite.app.service.TagService;
 
 /**
  * Page Reglages, deux onglets : /reglages (profil, heure du rappel, questions)
@@ -30,13 +31,16 @@ public class ReglagesController {
     private final QuestionService questionService;
     private final NotificationService notificationService;
     private final NotificationConfigRepository configRepository;
+    private final TagService tagService;
 
     public ReglagesController(EtudiantService etudiantService, QuestionService questionService,
-                              NotificationService notificationService, NotificationConfigRepository configRepository) {
+                              NotificationService notificationService, NotificationConfigRepository configRepository,
+                              TagService tagService) {
         this.etudiantService = etudiantService;
         this.questionService = questionService;
         this.notificationService = notificationService;
         this.configRepository = configRepository;
+        this.tagService = tagService;
     }
 
     @GetMapping("/reglages")
@@ -44,6 +48,7 @@ public class ReglagesController {
         model.addAttribute("onglet", "notifications".equals(onglet) ? "notifications" : "reglages");
         model.addAttribute("etudiant", etudiantService.courant());
         model.addAttribute("questions", questionService.toutes());
+        model.addAttribute("tags", tagService.tous());
         if (!model.containsAttribute("configDto")) {
             NotificationConfigDto dto = new NotificationConfigDto();
             configRepository.findConfig().ifPresent(c -> {
@@ -89,6 +94,16 @@ public class ReglagesController {
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("errorMessage", e.getMessage());
         }
+        return "redirect:/reglages";
+    }
+
+    @PostMapping("/reglages/tags/{id}/supprimer")
+    public String supprimerTag(@PathVariable Long id, RedirectAttributes redirect) {
+        tagService.supprimer(id).ifPresentOrElse(
+                articles -> redirect.addFlashAttribute("successMessage", articles == 0
+                        ? "Tag supprimé."
+                        : "Tag supprimé et retiré de " + articles + (articles == 1 ? " article." : " articles.")),
+                () -> redirect.addFlashAttribute("errorMessage", "Ce tag n’existe plus."));
         return "redirect:/reglages";
     }
 }

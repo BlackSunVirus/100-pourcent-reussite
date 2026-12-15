@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ma série')}" >
+    <meta charset="UTF-8">
+    <title>Ma série</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: entete('statistiques')}"></header>
+
+<main class="page page--narrow">
+    <div class="page-title">
+        <h1>Ta régularité</h1>
+        <p>Un bilan à la fois, tu avances. Voici le résumé de tes efforts.</p>
+    </div>
+
+    <section class="streak-hero" aria-labelledby="streak-title">
+        <div class="streak-hero__icon" aria-hidden="true">🔥</div>
+        <div class="streak-hero__content">
+            <p id="streak-title">Ta série actuelle</p>
+            <div class="streak-hero__value">
+                <strong th:text="${statistiques.serieActuelle}">0</strong>
+                <span th:text="${statistiques.serieActuelle == 1} ? 'soir d’affilée' : 'soirs d’affilée'">soirs d’affilée</span>
+            </div>
+            <p class="streak-hero__message" th:if="${statistiques.serieActuelle == 0}">Écris ton prochain bilan pour lancer une nouvelle série.</p>
+            <p class="streak-hero__message" th:if="${statistiques.serieActuelle > 0}">Belle régularité, continue comme ça !</p>
+        </div>
+    </section>
+
+    <section class="stats-cards" aria-label="Statistiques des bilans">
+        <article class="card stat-card">
+            <span class="stat-card__icon" aria-hidden="true">🏆</span>
+            <p>Meilleure série</p>
+            <strong th:text="${statistiques.meilleureSerie}">0</strong>
+            <span th:text="${statistiques.meilleureSerie == 1} ? 'soir' : 'soirs'">soirs</span>
+        </article>
+        <article class="card stat-card">
+            <span class="stat-card__icon" aria-hidden="true">📝</span>
+            <p>Bilans répondus</p>
+            <strong th:text="${statistiques.totalBilans}">0</strong>
+            <span>au total</span>
+        </article>
+    </section>
+
+    <section class="card week-stats" aria-labelledby="week-stats-title">
+        <div class="head-row">
+            <div>
+                <h2 id="week-stats-title">Cette semaine</h2>
+                <p class="sub">Tes bilans des sept derniers jours</p>
+            </div>
+            <span class="week-stats__total"
+                  th:text="${#sets.size(statistiques.joursAvecBilan)} + ' / 7'">0 / 7</span>
+        </div>
+        <div class="week-stats__days">
+            <div class="week-stats__day" th:each="jour : ${statistiques.joursSemaine}"
+                 th:classappend="${statistiques.joursAvecBilan.contains(jour)} ? ' is-done'">
+                <span th:text="${#strings.capitalize(#temporals.format(jour, 'EEE'))}">Lun.</span>
+                <span class="week-stats__check" th:attr="aria-label=${statistiques.joursAvecBilan.contains(jour)} ? 'Bilan répondu' : 'Pas de bilan'"
+                      th:text="${statistiques.joursAvecBilan.contains(jour)} ? '✓' : '·'">✓</span>
+                <small th:text="${#temporals.format(jour, 'd')}">15</small>
+            </div>
+        </div>
+    </section>
+
+    <a class="back-link" th:href="@{/}">← Retour à mon espace</a>
+</main>
+</body>
+</html>
