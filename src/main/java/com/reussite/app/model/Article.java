@@ -26,11 +26,10 @@ import java.util.Set;
 
 /**
  * ARTICLE (id_article, titre, description_courte, description, photo, date_creation)
- *
  * RG7 : une photo au plus, stockée comme chemin vers le fichier image.
  * RG8 : 0..n pièces jointes, chacune appartenant à un seul article.
  * RG9 : supprimer un article supprime ses pièces jointes (lignes en base uniquement,
- *       les fichiers sur disque doivent être effacés par le service — décision 3 du MLD).
+ * les fichiers sur disque doivent être effacés par le service — décision 3 du MLD).
  */
 @Entity
 @Table(name = "article")
@@ -51,12 +50,14 @@ public class Article {
     @Column(name = "description")
     private String description;
 
-    /** Chemin du fichier image (RG7), null si pas de photo. */
-    @Column(name = "photo", length = 500)
-    private String photo;
-
     @Column(name = "date_creation", nullable = false)
     private LocalDate dateCreation;
+
+    /**
+     * Chemin du fichier image (RG7), null si pas de photo.
+     */
+    @Column(name = "photo", length = 500)
+    private String photo;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut", length = 20)
@@ -70,14 +71,16 @@ public class Article {
     private Set<Tag> tags = new LinkedHashSet<>();
 
     /**
-     * Côté inverse de Joindre. cascade ALL + orphanRemoval : persister/supprimer l'article
+     * Côté inverse de Joindre. Cascade ALL + orphanRemoval : persister/supprimer l'article
      * persiste/supprime ses pièces jointes, et retirer une pièce de la liste la supprime.
      */
     @OneToMany(mappedBy = "article", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("nomFichier ASC")
     private List<PieceJointe> piecesJointes = new ArrayList<>();
 
-    /** Requis par JPA. */
+    /**
+     * Requis par JPA.
+     */
     protected Article() {
     }
 
@@ -116,6 +119,10 @@ public class Article {
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getTitre() {

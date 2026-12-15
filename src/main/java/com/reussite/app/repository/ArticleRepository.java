@@ -10,7 +10,9 @@ import java.util.Optional;
 
 public interface ArticleRepository extends JpaRepository<Article, Long> {
 
-    /** Liste des articles (sans les pièces jointes, chargées à la demande). */
+    /**
+     * Liste des articles (sans les pièces jointes, chargées à la demande).
+     */
     List<Article> findAllByOrderByTitreAsc();
 
     /** Articles du blog, avec leurs tags pour les cartes et le filtre. */
