@@ -18,7 +18,9 @@
 
     document.querySelectorAll('.editor__bar .tool').forEach(function (bouton) {
         // mousedown + preventDefault : la sélection reste dans l'éditeur
-        bouton.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        bouton.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+        });
         bouton.addEventListener('click', function () {
             editeur.focus();
             const action = bouton.dataset.action;
@@ -53,121 +55,22 @@
     /* ---------- Compteur de la description ---------- */
     const description = document.getElementById('description');
     const compteurDesc = document.getElementById('compteur-description');
-    description.addEventListener('input', function () { compteurDesc.textContent = description.value.length; });
+    description.addEventListener('input', function () {
+        compteurDesc.textContent = description.value.length;
+    });
 
-    /* ---------- Tags : un tag inexistant crée la catégorie ---------- */
-    const categories = (window.CATEGORIES || []).slice();
-    const saisie = document.getElementById('saisie-tag');
-    const listeSugg = document.getElementById('suggestions-tags');
-    const listeTags = document.getElementById('liste-tags');
+    /* ---------- Tags : un seul champ, séparés par des virgules (fragment tags-saisie) ---------- */
+    const champTags = document.getElementById('tags');
     const resume = document.getElementById('resume-categories');
 
-    const tagsChoisis = () => Array.from(listeTags.querySelectorAll('input[name="tags"]')).map((i) => i.value);
-    const existe = (nom) => categories.some((c) => c.toLowerCase() === nom.toLowerCase());
-    const dejaChoisi = (nom) => tagsChoisis().some((t) => t.toLowerCase() === nom.toLowerCase());
+    const tagsChoisis = () => champTags.value.split(',').map((t) => t.trim()).filter(Boolean);
 
     function majResume() {
         const tags = tagsChoisis();
         resume.textContent = tags.length ? tags.join(', ') : 'aucune catégorie';
     }
 
-    function brancherChip(li) {
-        li.querySelector('button').addEventListener('click', function () { li.remove(); majResume(); });
-    }
-
-    function ajouterTag(nom) {
-        nom = nom.trim();
-        if (!nom || dejaChoisi(nom)) { fermerSugg(); saisie.value = ''; return; }
-        const nouvelle = !existe(nom);
-        const li = document.createElement('li');
-        li.className = 'chip';
-        const libelle = document.createElement('span');
-        libelle.textContent = nom;
-        li.appendChild(libelle);
-        if (nouvelle) {
-            const badge = document.createElement('span');
-            badge.className = 'chip__new';
-            badge.textContent = 'Nouvelle';
-            li.appendChild(badge);
-        }
-        const cache = document.createElement('input');
-        cache.type = 'hidden';
-        cache.name = 'tags';
-        cache.value = nom;
-        li.appendChild(cache);
-        const retirer = document.createElement('button');
-        retirer.type = 'button';
-        retirer.setAttribute('aria-label', 'Retirer le tag ' + nom);
-        retirer.textContent = '×';
-        li.appendChild(retirer);
-        brancherChip(li);
-        listeTags.appendChild(li);
-        saisie.value = '';
-        fermerSugg();
-        majResume();
-    }
-
-    function fermerSugg() {
-        listeSugg.hidden = true;
-        listeSugg.innerHTML = '';
-        saisie.setAttribute('aria-expanded', 'false');
-    }
-
-    function optionSugg(texteHtmlSafe, nom, creation) {
-        const li = document.createElement('li');
-        li.setAttribute('role', 'option');
-        li.className = 'suggestion' + (creation ? ' suggestion--create' : '');
-        if (creation) {
-            const plus = document.createElement('span');
-            plus.className = 'suggestion__plus';
-            plus.textContent = '+';
-            li.appendChild(plus);
-            const t = document.createElement('span');
-            t.append('Créer la catégorie ');
-            const b = document.createElement('b');
-            b.textContent = '« ' + nom + ' »';
-            t.appendChild(b);
-            li.appendChild(t);
-        } else {
-            li.textContent = texteHtmlSafe;
-        }
-        li.addEventListener('mousedown', function (e) { e.preventDefault(); ajouterTag(nom); });
-        return li;
-    }
-
-    function majSugg() {
-        const texte = saisie.value.trim();
-        listeSugg.innerHTML = '';
-        if (!texte) { fermerSugg(); return; }
-        const bas = texte.toLowerCase();
-        categories
-            .filter((c) => c.toLowerCase().includes(bas) && !dejaChoisi(c))
-            .slice(0, 6)
-            .forEach((c) => listeSugg.appendChild(optionSugg(c, c, false)));
-        if (!existe(texte) && !dejaChoisi(texte)) {
-            listeSugg.appendChild(optionSugg(null, texte.toLowerCase(), true));
-        }
-        const ouvert = listeSugg.children.length > 0;
-        listeSugg.hidden = !ouvert;
-        saisie.setAttribute('aria-expanded', String(ouvert));
-    }
-
-    saisie.addEventListener('input', majSugg);
-    saisie.addEventListener('blur', fermerSugg);
-    saisie.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault(); // Entrée ne doit pas envoyer le formulaire
-            const texte = saisie.value.trim();
-            const exacte = categories.find((c) => c.toLowerCase() === texte.toLowerCase());
-            ajouterTag(exacte || texte.toLowerCase());
-        } else if (e.key === 'Escape') {
-            fermerSugg();
-        } else if (e.key === 'Backspace' && !saisie.value) {
-            const dernier = listeTags.lastElementChild;
-            if (dernier) { dernier.remove(); majResume(); }
-        }
-    });
-    listeTags.querySelectorAll('.chip').forEach(brancherChip);
+    champTags.addEventListener('input', majResume);
 
     /* ---------- Photo de couverture ---------- */
     const inputCouv = document.getElementById('couverture');
@@ -194,8 +97,13 @@
         supprimerCouv.value = 'true';
     });
     // Glisser-déposer sur la zone
-    ['dragover', 'dragenter'].forEach((ev) => zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('is-over'); }));
-    ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, function () { zone.classList.remove('is-over'); }));
+    ['dragover', 'dragenter'].forEach((ev) => zone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        zone.classList.add('is-over');
+    }));
+    ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, function () {
+        zone.classList.remove('is-over');
+    }));
     zone.addEventListener('drop', function (e) {
         e.preventDefault();
         if (e.dataTransfer.files.length) {
