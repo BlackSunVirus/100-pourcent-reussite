@@ -9,10 +9,19 @@ import java.util.Optional;
 
 public interface ArticleRepository extends JpaRepository<Article, Long> {
 
-    /** Liste des articles (sans les pièces jointes, chargées à la demande). */
+    /**
+     * Liste des articles (sans les pièces jointes, chargées à la demande).
+     */
     List<Article> findAllByOrderByTitreAsc();
 
-    /** Page de détail : article + pièces jointes en une seule requête (évite le chargement paresseux). */
+    /**
+     * Page de détail : article + pièces jointes en une seule requête (évite le chargement paresseux).
+     */
     @EntityGraph(attributePaths = "piecesJointes")
     Optional<Article> findWithPiecesJointesById(Long id);
+
+    /***
+     * Liste les articles possédant un tag avec le libellé donné.
+     */
+    List<Article> findByTagsLibelleIgnoreCaseOrderByDateCreationDesc(String libelle);
 }
