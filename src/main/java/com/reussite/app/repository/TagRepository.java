@@ -1,6 +1,5 @@
 package com.reussite.app.repository;
 
-import com.reussite.app.model.Article;
 import com.reussite.app.model.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -17,6 +16,4 @@ public interface TagRepository extends JpaRepository<Tag, Long> {
 
     List<Tag> findAllByOrderByLibelleAsc();
 
-    /// Move to articlerepo once its done
-    List<Article> findByTagsLibelleIgnoreCaseOrderByDateCreationDesc(String libelle);
 }

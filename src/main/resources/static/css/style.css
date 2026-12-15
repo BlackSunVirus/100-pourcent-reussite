@@ -1049,6 +1049,18 @@ input[type=text], input[type=email], input[type=time], select {
     }
 }
 
+.article-link{color:var(--ink);text-decoration:none}
+.article-link:hover{color:var(--primary-d)}
+.article-preview h2{margin:0 0 8px;font-size:20px}
+.article-cover{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin:0 0 12px}
+.article-cover--detail{max-height:520px}
+.article-detail h1{margin:8px 0;font-size:30px}
+.article-summary{font-size:17px;color:var(--muted)}
+.article-body{line-height:1.75;overflow-wrap:anywhere}
+.article-body img{max-width:100%;height:auto}
+.article-body pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.is-active{background:var(--violet-l);border-color:var(--violet-b)}
+
 /* ---- Ajouts pour les templates Thymeleaf ---- */
 .alert {
     border-radius: 12px;

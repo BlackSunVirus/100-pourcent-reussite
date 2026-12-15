@@ -3,20 +3,29 @@ package com.reussite.app.model;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
 import jakarta.persistence.Lob;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * ARTICLE (id_article, titre, description_courte, description, photo)
+ * ARTICLE (id_article, titre, description_courte, description, photo, date_creation)
  *
  * RG7 : une photo au plus, stockée comme chemin vers le fichier image.
  * RG8 : 0..n pièces jointes, chacune appartenant à un seul article.
@@ -46,6 +55,20 @@ public class Article {
     @Column(name = "photo", length = 500)
     private String photo;
 
+    @Column(name = "date_creation", nullable = false)
+    private LocalDate dateCreation;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut", length = 20)
+    private StatutArticle statut = StatutArticle.BROUILLON;
+
+    @ManyToMany
+    @OrderBy("libelle ASC")
+    @JoinTable(name = "article_tag",
+            joinColumns = @JoinColumn(name = "id_article"),
+            inverseJoinColumns = @JoinColumn(name = "id_tag"))
+    private Set<Tag> tags = new LinkedHashSet<>();
+
     /**
      * Côté inverse de Joindre. cascade ALL + orphanRemoval : persister/supprimer l'article
      * persiste/supprime ses pièces jointes, et retirer une pièce de la liste la supprime.
@@ -62,6 +85,13 @@ public class Article {
         this.titre = titre;
     }
 
+    @PrePersist
+    protected void onCreate() {
+        if (dateCreation == null) {
+            dateCreation = LocalDate.now();
+        }
+    }
+
     // --- Gestion de l'association bidirectionnelle (les deux côtés restent cohérents) ---
 
     public void ajouterPieceJointe(PieceJointe pieceJointe) {
@@ -72,6 +102,14 @@ public class Article {
     public void retirerPieceJointe(PieceJointe pieceJointe) {
         piecesJointes.remove(pieceJointe);
         pieceJointe.setArticle(null);
+    }
+
+    public void ajouterTag(Tag tag) {
+        tags.add(tag);
+    }
+
+    public void retirerTag(Tag tag) {
+        tags.remove(tag);
     }
 
     // --- Getters / setters ---
@@ -110,6 +148,26 @@ public class Article {
 
     public void setPhoto(String photo) {
         this.photo = photo;
+    }
+
+    public LocalDate getDateCreation() {
+        return dateCreation;
+    }
+
+    public void setDateCreation(LocalDate dateCreation) {
+        this.dateCreation = dateCreation;
+    }
+
+    public StatutArticle getStatut() {
+        return statut == null ? StatutArticle.BROUILLON : statut;
+    }
+
+    public void setStatut(StatutArticle statut) {
+        this.statut = statut;
+    }
+
+    public Set<Tag> getTags() {
+        return Collections.unmodifiableSet(tags);
     }
 
     /** Lecture seule : passer par ajouterPieceJointe / retirerPieceJointe. */

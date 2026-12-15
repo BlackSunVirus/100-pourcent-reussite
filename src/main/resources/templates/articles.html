@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Articles')}">
+    <meta charset="UTF-8">
+    <title>Articles</title>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: entete('articles')}"></header>
+
+<main class="page stack">
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+    <div class="head-row">
+        <div class="page-title">
+            <h1>Mes articles</h1>
+            <p>Retrouve tes écrits et classe-les par catégorie.</p>
+        </div>
+        <a class="btn btn--primary" th:href="@{/articles/nouveau}">Écrire un article</a>
+    </div>
+
+    <section class="card stack" aria-labelledby="categories-t">
+        <h2 id="categories-t">Catégories</h2>
+        <div class="chips">
+            <a class="chip chip--lien" th:classappend="${tagActif == null} ? ' is-active'" th:href="@{/articles}">Toutes</a>
+            <a class="chip chip--lien" th:each="tag : ${nomsCategories}"
+               th:classappend="${tagActif != null and tagActif.equalsIgnoreCase(tag.libelle)} ? ' is-active'"
+               th:href="@{/articles(tag=${tag.libelle})}" th:text="${tag.libelle}">Java</a>
+        </div>
+    </section>
+
+    <section class="stack" aria-label="Liste des articles">
+        <article class="card article-preview" th:each="article : ${articles}">
+            <a class="article-link" th:href="@{/articles/{id}(id=${article.id})}">
+                <img class="article-cover" th:if="${article.photo != null}"
+                     th:src="@{/uploads/{f}(f=${article.photo})}" alt="">
+                <h2 th:text="${article.titre}">Titre de l’article</h2>
+            </a>
+            <p class="small" th:text="${article.descriptionCourte != null ? article.descriptionCourte : extraits[article.id]}">Résumé de l’article.</p>
+            <p class="small" th:text="${'Créé le ' + #temporals.format(article.dateCreation, 'd MMMM yyyy')}">Créé le 15 décembre 2026</p>
+            <span class="tag tag--day" th:text="${article.statut.libelle}">Brouillon</span>
+            <div th:replace="~{fragments/layout :: tags-affichage(${article.tags})}"></div>
+        </article>
+        <div class="card empty" th:if="${#lists.isEmpty(articles)}">
+            <p th:if="${tagActif != null}" th:text="${'Aucun article dans la catégorie « ' + tagActif + ' ». '}">Aucun article pour cette catégorie.</p>
+            <p th:if="${tagActif == null}">Tu n’as pas encore écrit d’article.</p>
+            <a th:href="@{/articles/nouveau}">Écrire le premier article</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

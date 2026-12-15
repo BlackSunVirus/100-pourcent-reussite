@@ -98,6 +98,11 @@
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.21.2</version>
+        </dependency>
 
         <!-- Bootstrap servi par l'appli elle-meme (pas besoin d'Internet / de CDN) -->
         <dependency>
