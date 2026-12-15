@@ -29,6 +29,7 @@
             <a th:href="@{/}" th:aria-current="${actif == 'accueil'} ? 'page'">Aujourd'hui</a>
             <a th:href="@{/historique}" th:aria-current="${actif == 'historique'} ? 'page'">Historique</a>
             <a th:href="@{/taches}" th:aria-current="${actif == 'taches'} ? 'page'">Tâches</a>
+            <a th:href="@{/articles}" th:aria-current="${actif == 'articles'} ? 'page'">Articles</a>
             <a th:href="@{/reglages}" th:aria-current="${actif == 'reglages'} ? 'page'">Réglages</a>
         </nav>
         <a class="pill" th:href="@{/reglages}" th:if="${etudiant != null}">
@@ -50,6 +51,25 @@
     </div>
     <div class="alert alert--err" role="alert" th:if="${errorMessage}" th:text="${errorMessage}">Erreur.</div>
 </th:block>
+
+<!-- Affichage : pastilles de tags, cliquables pour filtrer le blog -->
+<div class="chips" th:fragment="tags-affichage(tags)" th:if="${tags != null and !tags.isEmpty()}">
+    <a class="chip chip--lien" th:each="t : ${tags}" th:href="@{/blog(tag=${t.libelle})}"
+       th:text="${t.libelle}">MCD</a>
+</div>
+
+<!-- Saisie : un champ, tags séparés par des virgules, avec suggestions des tags existants -->
+<div class="field" th:fragment="tags-saisie(valeurs, suggestions)">
+    <label for="tags">Tags</label>
+    <input type="text" id="tags" name="tags" list="tags-suggestions" autocomplete="off"
+           maxlength="300" placeholder="MCD, SQL, soutenance"
+           th:value="${valeurs != null} ? ${#strings.listJoin(valeurs, ', ')} : ''">
+    <datalist id="tags-suggestions">
+        <option th:each="t : ${suggestions}" th:value="${t.libelle}"></option>
+    </datalist>
+    <small class="small">Sépare les tags par une virgule.</small>
+</div>
+
 
 </body>
 </html>
