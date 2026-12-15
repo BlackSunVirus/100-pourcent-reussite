@@ -15,7 +15,8 @@
 
 <main class="page">
     <div class="page-title">
-        <h1 th:text="'Bonsoir ' + ${etudiant.prenom} + ', prêt pour ton bilan ?'">Bonsoir Camille, prêt pour ton bilan ?</h1>
+        <h1 th:text="'Bonsoir ' + ${etudiant.prenom} + ', prêt pour ton bilan ?'">Bonsoir Camille, prêt pour ton bilan
+            ?</h1>
         <p th:text="${dateDuJourTexte}">Jeudi 10 décembre</p>
     </div>
 
@@ -28,9 +29,13 @@
 
             <!-- Règle 1 : une seule synthèse par jour -->
             <div th:if="${dejaRempli}" class="done-box">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.4"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+                </svg>
                 <h3>Ton bilan d'aujourd'hui est enregistré</h3>
-                <p class="small">Tu peux le relire dans <a th:href="@{/historique(date=${dateDuJour})}">l'historique</a>. Reviens demain soir pour le prochain.</p>
+                <p class="small">Tu peux le relire dans <a th:href="@{/historique(date=${dateDuJour})}">l'historique</a>.
+                    Reviens demain soir pour le prochain.</p>
             </div>
 
             <th:block th:unless="${dejaRempli}">
@@ -57,7 +62,8 @@
                             <select th:field="*{reponses[__${q.id}__]}">
                                 <option value="">Choisir un niveau</option>
                                 <option th:each="niveau : ${#numbers.sequence(1, 5)}"
-                                        th:value="${niveau}" th:text="${niveau} + ' / 5'">3 / 5</option>
+                                        th:value="${niveau}" th:text="${niveau} + ' / 5'">3 / 5
+                                </option>
                             </select>
                         </th:block>
                         <th:block th:if="${q.type.name() == 'DUREE'}">
@@ -98,8 +104,9 @@
         <!-- ===== Tâches à faire (statut à faire / en cours) ===== -->
         <section class="card col-side" aria-labelledby="rev-t" style="padding-bottom:12px">
             <div class="head-row">
-                <h2 id="rev-t">Mes tâches à réviser</h2>
-                <span class="small" th:text="${faitesSemaine} + ' réalisée(s) cette semaine'">3 réalisées cette semaine</span>
+                <h2 id="rev-t">Mes tâches</h2>
+                <span class="small"
+                      th:text="${faitesSemaine} + ' réalisée(s) cette semaine'">3 réalisées cette semaine</span>
             </div>
             <div style="display:flex;align-items:baseline;gap:8px">
                 <span class="big" th:text="${#lists.size(tachesAFaire)}">4</span><span class="small">à réviser</span>
@@ -109,13 +116,17 @@
                 <li th:each="t : ${tachesAFaire}">
                     <!-- Règle 5 : passer à « réalisée » renseigne date_realisation (côté controller/service) -->
                     <form class="inline" th:action="@{/taches/{id}/realisee(id=${t.id})}" method="post">
-                        <button type="submit" class="check-btn" th:attr="aria-label='Marquer « ' + ${t.libelle} + ' » comme réalisée'" title="Marquer comme réalisée">✓</button>
+                        <button type="submit" class="check-btn"
+                                th:attr="aria-label='Marquer « ' + ${t.libelle} + ' » comme réalisée'"
+                                title="Marquer comme réalisée">✓
+                        </button>
                     </form>
                     <div style="flex:1;min-width:0">
                         <strong th:text="${t.libelle}">Revoir cours MCD</strong>
                         <small>
                             <span th:text="'Ajoutée le ' + ${#temporals.format(t.dateCreation, 'EEE d MMM')}">Ajoutée le jeu. 10 déc.</span>
-                            <span th:if="${t.dateEcheance != null}" th:text="' · à faire pour le ' + ${#temporals.format(t.dateEcheance, 'EEE d MMM')}"></span>
+                            <span th:if="${t.dateEcheance != null}"
+                                  th:text="' · à faire pour le ' + ${#temporals.format(t.dateEcheance, 'EEE d MMM')}"></span>
                         </small>
                     </div>
                     <span class="badge" th:classappend="'st-' + ${t.statut.name()}" th:text="${t.statut.libelle}">À faire</span>
@@ -141,10 +152,12 @@
                 <div class="day__head">
                     <a th:href="@{/historique(date=${j.date})}" style="color:inherit;text-decoration:none"
                        th:text="${#strings.capitalize(#temporals.format(j.date, 'EEE d'))}">Lun. 7</a>
-                    <span class="obj" th:if="${j.confiance != null}" th:text="${j.confiance.libelle}">Bilan enregistré</span>
+                    <span class="obj" th:if="${j.confiance != null}"
+                          th:text="${j.confiance.libelle}">Bilan enregistré</span>
                 </div>
                 <span class="t-done" th:each="t : ${j.faites}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
-                <span class="t-add" th:each="t : ${j.ajoutees}" th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
+                <span class="t-add" th:each="t : ${j.ajoutees}"
+                      th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
                 <span class="empty" th:if="${j.vide}"
                       th:text="${j.date.isAfter(dateDuJour)} ? 'À venir' : 'Rien ce jour-là'">À venir</span>
             </div>
@@ -163,6 +176,7 @@
         nouvelle.querySelector('button').addEventListener('click', ajouterLigne);
         nouvelle.querySelector('input').focus();
     }
+
     document.getElementById('ajouter-ligne')?.addEventListener('click', ajouterLigne);
 </script>
 </body>

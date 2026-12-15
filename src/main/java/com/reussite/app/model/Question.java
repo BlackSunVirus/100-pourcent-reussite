@@ -41,6 +41,8 @@ public class Question {
         this.ordre = ordre;
     }
 
+    public Long getIdQuestion() { return id; }
+
     public Long getId() {
         return id;
     }

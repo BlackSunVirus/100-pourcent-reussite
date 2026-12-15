@@ -75,6 +75,8 @@ public class Tache {
         return statut == StatutTache.REALISEE;
     }
 
+    public Long getIdTache() { return id; }
+
     public Long getId() {
         return id;
     }
