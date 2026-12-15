@@ -78,7 +78,7 @@
                             <p>Ajoute une tâche par ligne. Tu pourras la cocher une fois révisée.</p>
                             <div class="add-rows" id="lignes-taches">
                                 <div class="add" th:each="t : *{taches}">
-                                    <label class="add__field"><span>À réviser :</span>
+                                    <label class="add__field"><span>Tâches :</span>
                                         <input type="text" name="taches" th:value="${t}" maxlength="200"
                                                aria-label="Tâche à réviser">
                                     </label>
@@ -147,20 +147,20 @@
             </div>
         </div>
         <div class="week">
-            <div class="day" th:each="j : ${semaine}"
-                 th:classappend="${j.aujourdhui} ? 'day--today' : (${j.aVenir} ? 'day--future' : '')">
-                <div class="day__head">
-                    <a th:href="@{/historique(date=${j.date})}" style="color:inherit;text-decoration:none"
-                       th:text="${#strings.capitalize(#temporals.format(j.date, 'EEE d'))}">Lun. 7</a>
-                    <span class="obj" th:if="${j.confiance != null}"
-                          th:text="${j.confiance.libelle}">Bilan enregistré</span>
+                <div class="day" th:each="j : ${semaine}"
+                     th:classappend="${j.aujourdhui} ? 'day--today' : (${j.aVenir} ? 'day--future' : '')">
+                    <div class="day__head">
+                        <a th:href="@{/historique(date=${j.date})}" style="color:inherit;text-decoration:none"
+                           th:text="${#strings.capitalize(#temporals.format(j.date, 'EEE d'))}">Lun. 7</a>
+                        <span class="obj" th:if="${j.confiance != null}"
+                              th:text="${j.confiance.libelle}">Bilan enregistré</span>
+                    </div>
+                    <span class="t-done" th:each="t : ${j.faites}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
+                    <span class="t-add" th:each="t : ${j.ajoutees}"
+                          th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
+                    <span class="empty" th:if="${j.vide}"
+                          th:text="${j.date.isAfter(dateDuJour)} ? 'À venir' : 'Rien ce jour-là'">À venir</span>
                 </div>
-                <span class="t-done" th:each="t : ${j.faites}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
-                <span class="t-add" th:each="t : ${j.ajoutees}"
-                      th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
-                <span class="empty" th:if="${j.vide}"
-                      th:text="${j.date.isAfter(dateDuJour)} ? 'À venir' : 'Rien ce jour-là'">À venir</span>
-            </div>
         </div>
     </section>
 </main>

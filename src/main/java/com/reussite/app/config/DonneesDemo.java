@@ -51,7 +51,9 @@ public class DonneesDemo implements CommandLineRunner {
     public void run(String... args) {
         if (syntheses.count() > 0) return;
 
-        Etudiant camille = etudiantService.modifier("Camille", "camille@exemple.fr", LocalTime.of(21, 0));
+        // Avant : modifier("Camille", ...) ecrasait le prenom a chaque fois que la base n'avait aucun bilan.
+        // Maintenant on garde l'etudiant tel quel (prenom de journal.prenom, puis celui des Reglages).
+        Etudiant camille = etudiantService.courant();
 
         // Comme dans la maquette : on est jeudi, il y a des synthèses lundi, mardi et mercredi
         // (les trois jours qui précèdent aujourd'hui, quel que soit le jour du lancement).

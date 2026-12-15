@@ -12,6 +12,9 @@ public class NotificationInterceptor implements HandlerInterceptor {
 
     private final NotificationService notificationService;
 
+    /** Pose par "Passer pour l'instant" (OnboardingController) : on ne force plus la page de configuration. */
+    public static final String COOKIE_PASSE = "notifications-passees";
+
     public NotificationInterceptor(NotificationService notificationService) {
         this.notificationService = notificationService;
     }
@@ -30,12 +33,20 @@ public class NotificationInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // Si non configuré, forcer l'onboarding
-        if (!notificationService.isConfigured()) {
+        // Si non configuré, proposer l'onboarding (sauf si l'utilisateur a cliqué sur "Passer pour l'instant")
+        if (!notificationService.isConfigured() && !aPasse(request)) {
             response.sendRedirect("/setup-notifications");
             return false;
         }
 
         return true;
+    }
+
+    private static boolean aPasse(HttpServletRequest request) {
+        if (request.getCookies() == null) return false;
+        for (jakarta.servlet.http.Cookie c : request.getCookies()) {
+            if (COOKIE_PASSE.equals(c.getName())) return true;
+        }
+        return false;
     }
 }
