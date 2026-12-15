@@ -3,6 +3,7 @@ package com.reussite.app.model;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 
 /**
@@ -32,6 +33,9 @@ public class Article {
     @Lob
     @Column(name = "description")
     private String description;
+
+    @Column(name = "date_creation", nullable = false)
+    private LocalDate dateCreation;
 
     /**
      * Chemin du fichier image (RG7), null si pas de photo.
@@ -71,11 +75,9 @@ public class Article {
         this.titre = titre;
     }
 
-    // --- Cycle de vie JPA ---
-
     @PrePersist
-    void onCreate() {
-        this.dateCreation = LocalDateTime.now();
+    protected void onCreate() {
+        if (dateCreation == null) dateCreation = LocalDate.now();
     }
 
     // --- Gestion de l'association bidirectionnelle (les deux côtés restent cohérents) ---
@@ -130,6 +132,14 @@ public class Article {
 
     public void setPhoto(String photo) {
         this.photo = photo;
+    }
+
+    public LocalDate getDateCreation() {
+        return dateCreation;
+    }
+
+    public void setDateCreation(LocalDate dateCreation) {
+        this.dateCreation = dateCreation;
     }
 
     /**
