@@ -1169,3 +1169,10 @@ table.tasks-table {
 input[type=url]{width:100%;height:46px;border:1px solid #CBD5E1;border-radius:12px;padding:10px 14px;background:#fff;font-size:15px}
 .actions--end{justify-content:flex-end}
 code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--ink)}
+
+/* ---- Correctif champ A faire ---- */
+.add{align-items:center}
+.field .add__field{display:flex;flex-direction:row;align-items:center;height:50px;margin:0;font-weight:400}
+.field .add__field span{margin:0;white-space:nowrap}
+.field .add__field input{height:46px;border:0;padding:0;background:transparent}
+.add .btn--violet{height:50px;flex:none}
