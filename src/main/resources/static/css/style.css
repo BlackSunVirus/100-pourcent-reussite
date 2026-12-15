@@ -407,6 +407,16 @@ input[type=text], input[type=email], input[type=time], select {
     font-size: 16px
 }
 
+.chip--lien {
+    height: 32px;
+    padding: 0 14px;
+    text-decoration: none
+}
+
+.chip--lien:hover {
+    background: var(--violet-l)
+}
+
 .conf {
     display: grid;
     grid-template-columns:repeat(5, minmax(0, 1fr));
@@ -1154,25 +1164,135 @@ table.tasks-table {
 }
 
 /* ---- Reglages : onglets + onglet Notifications ---- */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
-.tabs a{padding:10px 16px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--muted);text-decoration:none;font-weight:600;font-size:15px}
-.tabs a[aria-current="page"]{color:var(--primary-d);border-bottom-color:var(--primary)}
-.alert--warn{background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;border-radius:12px;padding:12px 16px;font-size:14px}
-.channel{border:2px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:16px;transition:border-color .15s,background .15s}
-.channel.is-enabled{border-color:#C7D2FE;background:#FAFAFF}
-.channel--soft{background:var(--soft);border-color:var(--soft);flex-direction:row}
-.channel__title{display:flex;align-items:center;gap:12px}
-.channel__logo{width:44px;height:44px;border-radius:12px;background:var(--primary-l);display:grid;place-items:center;font-size:20px;flex:none}
-.channel__logo--discord{background:#E8EAFE}
-.channel__fields[hidden]{display:none}
-.hint{margin-top:6px}
-input[type=url]{width:100%;height:46px;border:1px solid #CBD5E1;border-radius:12px;padding:10px 14px;background:#fff;font-size:15px}
-.actions--end{justify-content:flex-end}
-code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--ink)}
+.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line)
+}
+
+.tabs a {
+    padding: 10px 16px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px
+}
+
+.tabs a[aria-current="page"] {
+    color: var(--primary-d);
+    border-bottom-color: var(--primary)
+}
+
+.alert--warn {
+    background: #FFFBEB;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px
+}
+
+.channel {
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color .15s, background .15s
+}
+
+.channel.is-enabled {
+    border-color: #C7D2FE;
+    background: #FAFAFF
+}
+
+.channel--soft {
+    background: var(--soft);
+    border-color: var(--soft);
+    flex-direction: row
+}
+
+.channel__title {
+    display: flex;
+    align-items: center;
+    gap: 12px
+}
+
+.channel__logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--primary-l);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    flex: none
+}
+
+.channel__logo--discord {
+    background: #E8EAFE
+}
+
+.channel__fields[hidden] {
+    display: none
+}
+
+.hint {
+    margin-top: 6px
+}
+
+input[type=url] {
+    width: 100%;
+    height: 46px;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    padding: 10px 14px;
+    background: #fff;
+    font-size: 15px
+}
+
+.actions--end {
+    justify-content: flex-end
+}
+
+code {
+    background: var(--soft);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 13px;
+    color: var(--ink)
+}
 
 /* ---- Correctif champ A faire ---- */
-.add{align-items:center}
-.field .add__field{display:flex;flex-direction:row;align-items:center;height:50px;margin:0;font-weight:400}
-.field .add__field span{margin:0;white-space:nowrap}
-.field .add__field input{height:46px;border:0;padding:0;background:transparent}
-.add .btn--violet{height:50px;flex:none}
+.add {
+    align-items: center
+}
+
+.field .add__field {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 50px;
+    margin: 0;
+    font-weight: 400
+}
+
+.field .add__field span {
+    margin: 0;
+    white-space: nowrap
+}
+
+.field .add__field input {
+    height: 46px;
+    border: 0;
+    padding: 0;
+    background: transparent
+}
+
+.add .btn--violet {
+    height: 50px;
+    flex: none
+}
