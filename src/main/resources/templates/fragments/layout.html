@@ -29,6 +29,7 @@
             <a th:href="@{/}" th:aria-current="${actif == 'accueil'} ? 'page'">Aujourd'hui</a>
             <a th:href="@{/historique}" th:aria-current="${actif == 'historique'} ? 'page'">Historique</a>
             <a th:href="@{/taches}" th:aria-current="${actif == 'taches'} ? 'page'">Tâches</a>
+            <a th:href="@{/articles}" th:aria-current="${actif == 'articles'} ? 'page'">Articles</a>
             <a th:href="@{/reglages}" th:aria-current="${actif == 'reglages'} ? 'page'">Réglages</a>
         </nav>
         <a class="pill" th:href="@{/reglages}" th:if="${etudiant != null}">

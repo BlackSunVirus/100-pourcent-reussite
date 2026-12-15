@@ -16,7 +16,4 @@ public interface TagRepository extends JpaRepository<Tag, Long> {
     Optional<Tag> findByLibelleIgnoreCase(String libelle);
 
     List<Tag> findAllByOrderByLibelleAsc();
-
-    /// Move to articlerepo once its done
-    List<Article> findByTagsLibelleIgnoreCaseOrderByDateCreationDesc(String libelle);
 }
