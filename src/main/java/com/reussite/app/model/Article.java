@@ -2,6 +2,7 @@ package com.reussite.app.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.util.*;
 
 /**
@@ -30,6 +31,9 @@ public class Article {
     @Lob
     @Column(name = "description")
     private String description;
+
+    @Column(name = "date_creation", nullable = false)
+    private LocalDate dateCreation;
 
     /**
      * Chemin du fichier image (RG7), null si pas de photo.
@@ -60,6 +64,11 @@ public class Article {
 
     public Article(String titre) {
         this.titre = titre;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (dateCreation == null) dateCreation = LocalDate.now();
     }
 
     // --- Gestion de l'association bidirectionnelle (les deux côtés restent cohérents) ---
@@ -119,6 +128,14 @@ public class Article {
 
     public void setPhoto(String photo) {
         this.photo = photo;
+    }
+
+    public LocalDate getDateCreation() {
+        return dateCreation;
+    }
+
+    public void setDateCreation(LocalDate dateCreation) {
+        this.dateCreation = dateCreation;
     }
 
     /**
