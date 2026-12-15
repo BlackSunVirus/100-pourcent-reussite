@@ -132,6 +132,35 @@ class ApplicationTests {
     }
 
     @Test
+    void rendersSettingsWithTagManagementAndQuickStatistics() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/reglages"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tags des articles")));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/statistiques"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("statistiques"))
+                .andExpect(content().string(containsString("Ta régularité")))
+                .andExpect(content().string(containsString("Série de 0 jours")));
+    }
+
+    @Test
+    @Transactional
+    void deletingTagAlsoRemovesItFromAssociatedArticles() throws Exception {
+        Tag tag = tags.saveAndFlush(new Tag("À supprimer"));
+        Article article = new Article("Article avec un tag");
+        article.ajouterTag(tag);
+        Article savedArticle = articles.saveAndFlush(article);
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/reglages/tags/{id}/supprimer", tag.getId()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/reglages"));
+
+        assertThat(tags.findById(tag.getId())).isEmpty();
+        assertThat(articles.findById(savedArticle.getId()).orElseThrow().getTags()).isEmpty();
+    }
+
+    @Test
     void sanitizesEditorHtmlWhenValidationFails() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.multipart("/articles")
                         .param("titre", "")

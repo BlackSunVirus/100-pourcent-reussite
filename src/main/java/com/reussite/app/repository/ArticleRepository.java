@@ -30,4 +30,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     /** Page de détail : article + pièces jointes en une seule requête (évite le chargement paresseux). */
     @EntityGraph(attributePaths = {"tags", "piecesJointes"})
     Optional<Article> findWithPiecesJointesById(Long id);
+
+    /** Articles dont on doit retirer le tag avant sa suppression. */
+    @EntityGraph(attributePaths = "tags")
+    List<Article> findByTags_Id(Long tagId);
 }
