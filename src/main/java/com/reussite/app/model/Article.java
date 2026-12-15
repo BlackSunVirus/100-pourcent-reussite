@@ -159,4 +159,10 @@ public class Article {
     public List<PieceJointe> getPiecesJointes() {
         return Collections.unmodifiableList(piecesJointes);
     }
+
+    /** AJOUT. Remplace toutes les catégories de l'article. */
+    public void remplacerTags(Collection<Tag> nouveaux) {
+        tags.clear();
+        tags.addAll(nouveaux);
+    }
 }

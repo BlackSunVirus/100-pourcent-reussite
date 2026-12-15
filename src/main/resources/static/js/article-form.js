@@ -3,9 +3,13 @@
     const form = document.getElementById('form-article');
     if (!form) return;
 
+    // Mêmes limites que application.properties / ArticleService
+    const MO = 1024 * 1024;
+    const MAX_PHOTO = 5 * MO, MAX_PIECE = 20 * MO, MAX_IMAGE_TEXTE = 2 * MO, MAX_TOTAL = 55 * MO;
+
     /* ---------- Éditeur de texte (type Google Doc) ---------- */
     const editeur = document.getElementById('editeur');
-    const champContenu = document.getElementById('contenu');
+    const champContenu = document.getElementById('description');
     const nbMots = document.getElementById('nb-mots');
     const lecture = document.getElementById('lecture');
 
@@ -40,6 +44,11 @@
     document.getElementById('image-editeur').addEventListener('change', function () {
         const fichier = this.files[0];
         if (!fichier) return;
+        if (fichier.size > MAX_IMAGE_TEXTE) {
+            window.alert('Image trop lourde pour le texte (2 Mo max). Utilise plutôt la photo de couverture ou une pièce jointe.');
+            this.value = '';
+            return;
+        }
         const lecteur = new FileReader();
         lecteur.onload = function () {
             editeur.focus();
@@ -53,7 +62,7 @@
     majCompteurMots();
 
     /* ---------- Compteur de la description ---------- */
-    const description = document.getElementById('description');
+    const description = document.getElementById('descriptionCourte');
     const compteurDesc = document.getElementById('compteur-description');
     description.addEventListener('input', function () {
         compteurDesc.textContent = description.value.length;
@@ -83,6 +92,11 @@
     inputCouv.addEventListener('change', function () {
         const f = inputCouv.files[0];
         if (!f) return;
+        if (f.size > MAX_PHOTO) {
+            window.alert('« ' + f.name + ' » est trop lourde : 5 Mo max pour la photo de couverture.');
+            inputCouv.value = '';
+            return;
+        }
         imgCouv.src = URL.createObjectURL(f);
         nomCouv.textContent = f.name;
         apercu.hidden = false;
@@ -170,6 +184,10 @@
 
     inputPieces.addEventListener('change', function () {
         Array.from(inputPieces.files).forEach(function (f) {
+            if (f.size > MAX_PIECE) {
+                window.alert('« ' + f.name + ' » est trop lourd : 20 Mo max par pièce jointe.');
+                return;
+            }
             const doublon = nouveauxFichiers.some((x) => x.name === f.name && x.size === f.size);
             if (!doublon) nouveauxFichiers.push(f);
         });
@@ -179,7 +197,20 @@
 
     /* ---------- Envoi : recopier l'éditeur dans le champ caché ---------- */
     form.addEventListener('submit', function (e) {
+        // Un tag tapé sans appuyer sur Entrée est quand même ajouté
+        if (saisie.value.trim()) {
+            const texte = saisie.value.trim();
+            const exacte = categories.find((c) => c.toLowerCase() === texte.toLowerCase());
+            ajouterTag(exacte || texte.toLowerCase());
+        }
         champContenu.value = editeur.innerHTML.trim();
+        const total = nouveauxFichiers.reduce((t, f) => t + f.size, 0)
+            + (inputCouv.files[0] ? inputCouv.files[0].size : 0) + champContenu.value.length;
+        if (total > MAX_TOTAL) {
+            e.preventDefault();
+            window.alert('L’article et ses fichiers dépassent 55 Mo : retire une pièce jointe.');
+            return;
+        }
         // Fichier ouvert directement (sans Spring) : pas de serveur, l'envoi rechargerait la page
         // avec les données d'exemple du HTML. On bloque pour ne pas perdre la saisie.
         if (location.protocol === 'file:') {

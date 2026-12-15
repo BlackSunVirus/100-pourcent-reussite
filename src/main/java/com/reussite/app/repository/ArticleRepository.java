@@ -20,8 +20,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @EntityGraph(attributePaths = "piecesJointes")
     Optional<Article> findWithPiecesJointesById(Long id);
 
-    /***
-     * Liste les articles possédant un tag avec le libellé donné.
+    /** Formulaire de modification : article + pièces jointes + tags. */
+    @EntityGraph(attributePaths = {"piecesJointes", "tags"})
+    Optional<Article> findWithPiecesJointesAndTagsById(Long id);
+
+    /**
+     * AJOUT (déplacée depuis TagRepository) : articles d'une catégorie.
+     * Article n'a pas de date de création, donc tri par titre.
      */
-    List<Article> findByTagsLibelleIgnoreCaseOrderByDateCreationDesc(String libelle);
+    List<Article> findByTagsLibelleIgnoreCaseOrderByTitreAsc(String libelle);
 }
