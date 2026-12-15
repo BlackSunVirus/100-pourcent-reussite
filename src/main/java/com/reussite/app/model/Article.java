@@ -1,27 +1,17 @@
 package com.reussite.app.model;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.time.LocalDate;
+import java.util.*;
 
 /**
  * ARTICLE (id_article, titre, description_courte, description, photo)
- *
+ * <p>
  * RG7 : une photo au plus, stockée comme chemin vers le fichier image.
- * RG8 : 0..n pièces jointes, chacune appartenant à un seul article.
+ * RG8 : 0.n pièces jointes, chacune appartenant à un seul article.
  * RG9 : supprimer un article supprime ses pièces jointes (lignes en base uniquement,
- *       les fichiers sur disque doivent être effacés par le service — décision 3 du MLD).
+ * les fichiers sur disque doivent être effacés par le service — décision 3 du MLD).
  */
 @Entity
 @Table(name = "article")
@@ -42,24 +32,43 @@ public class Article {
     @Column(name = "description")
     private String description;
 
-    /** Chemin du fichier image (RG7), null si pas de photo. */
+    @Column(name = "date_creation", nullable = false)
+    private LocalDate dateCreation;
+
+    /**
+     * Chemin du fichier image (RG7), null si pas de photo.
+     */
     @Column(name = "photo", length = 500)
     private String photo;
 
     /**
-     * Côté inverse de Joindre. cascade ALL + orphanRemoval : persister/supprimer l'article
+     * Côté inverse de Joindre. Cascade ALL + orphanRemoval : persister/supprimer l'article
      * persiste/supprime ses pièces jointes, et retirer une pièce de la liste la supprime.
      */
     @OneToMany(mappedBy = "article", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("nomFichier ASC")
     private List<PieceJointe> piecesJointes = new ArrayList<>();
 
-    /** Requis par JPA. */
+    /// Tags de l'article
+    @ManyToMany
+    @JoinTable(name = "article_tag",
+            joinColumns = @JoinColumn(name = "id_article"),
+            inverseJoinColumns = @JoinColumn(name = "id_tag"))
+    private Set<Tag> tags = new LinkedHashSet<>();
+
+    /**
+     * Requis par JPA.
+     */
     protected Article() {
     }
 
     public Article(String titre) {
         this.titre = titre;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (dateCreation == null) dateCreation = LocalDate.now();
     }
 
     // --- Gestion de l'association bidirectionnelle (les deux côtés restent cohérents) ---
@@ -80,6 +89,10 @@ public class Article {
         return id;
     }
 
+    public void setId(Long id) {
+        this.id = id;
+    }
+
     public String getTitre() {
         return titre;
     }
@@ -95,6 +108,11 @@ public class Article {
     public void setDescriptionCourte(String descriptionCourte) {
         this.descriptionCourte = descriptionCourte;
     }
+
+    public Set<Tag> getTags() {
+        return tags;
+    }
+
 
     public String getDescription() {
         return description;
@@ -112,7 +130,17 @@ public class Article {
         this.photo = photo;
     }
 
-    /** Lecture seule : passer par ajouterPieceJointe / retirerPieceJointe. */
+    public LocalDate getDateCreation() {
+        return dateCreation;
+    }
+
+    public void setDateCreation(LocalDate dateCreation) {
+        this.dateCreation = dateCreation;
+    }
+
+    /**
+     * Lecture seule : passer par ajouterPieceJointe / retirerPieceJointe.
+     */
     public List<PieceJointe> getPiecesJointes() {
         return Collections.unmodifiableList(piecesJointes);
     }
