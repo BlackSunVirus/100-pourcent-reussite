@@ -29,8 +29,11 @@ public class DonneesInitiales implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         etudiantService.courant();
-        if (questions.count() > 0) return;
+        if (questions.count() == 0) creerQuestionsParDefaut();
+        ajouterNoteDeLaJournee();
+    }
 
+    private void creerQuestionsParDefaut() {
         questions.save(new Question("Qu’est-ce que tu as fait aujourd’hui ?", TypeQuestion.TEXTE, 1));
         questions.save(new Question("Qu’est-ce que tu as réussi ?", TypeQuestion.TEXTE, 2));
         questions.save(new Question("Qu’est-ce que tu as trouvé dur ?", TypeQuestion.TEXTE, 3));
@@ -41,4 +44,13 @@ public class DonneesInitiales implements CommandLineRunner {
         duree.setActive(false); // désactivée par défaut, comme sur la page d'accueil de la maquette
         questions.save(duree);
     }
+
+    /** Question « note de la journée » (barre de 1 à 5), ajoutée aussi aux bases déjà existantes. */
+    private void ajouterNoteDeLaJournee() {
+        boolean existe = questions.findAll().stream()
+                .anyMatch(q -> NOTE_JOURNEE.equalsIgnoreCase(q.getLibelle()));
+        if (!existe) questions.save(new Question(NOTE_JOURNEE, TypeQuestion.ECHELLE, 7));
+    }
+
+    private static final String NOTE_JOURNEE = "Quelle note donnes-tu à ta journée ?";
 }

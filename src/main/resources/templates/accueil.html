@@ -59,12 +59,15 @@
                             <textarea th:field="*{reponses[__${q.id}__]}" maxlength="2000"></textarea>
                         </th:block>
                         <th:block th:if="${q.type.name() == 'ECHELLE'}">
-                            <select th:field="*{reponses[__${q.id}__]}">
-                                <option value="">Choisir un niveau</option>
-                                <option th:each="niveau : ${#numbers.sequence(1, 5)}"
-                                        th:value="${niveau}" th:text="${niveau} + ' / 5'">3 / 5
-                                </option>
-                            </select>
+                            <div class="conf jauge" role="radiogroup" th:aria-label="${q.libelle}">
+                                <th:block th:each="n : ${#numbers.sequence(1, 5)}">
+                                    <input type="radio" th:field="*{reponses[__${q.id}__]}" th:value="${n}"
+                                           th:id="${'q' + q.id + '-' + n}">
+                                    <label th:for="${'q' + q.id + '-' + n}" th:classappend="${'j' + n}"
+                                           th:text="${n}">1</label>
+                                </th:block>
+                            </div>
+                            <p class="small jauge__legende"><span>1 · pas bien / </span><span>5 · très bien</span></p>
                         </th:block>
                         <th:block th:if="${q.type.name() == 'DUREE'}">
                             <input type="number" min="0" max="1440"
@@ -78,7 +81,7 @@
                             <p>Ajoute une tâche par ligne. Tu pourras la cocher une fois révisée.</p>
                             <div class="add-rows" id="lignes-taches">
                                 <div class="add" th:each="t : *{taches}">
-                                    <label class="add__field"><span>Tâches :</span>
+                                    <label class="add__field"><span>À réviser :</span>
                                         <input type="text" name="taches" th:value="${t}" maxlength="200"
                                                aria-label="Tâche à réviser">
                                     </label>
@@ -102,16 +105,16 @@
         </section>
 
         <!-- ===== Tâches à faire (statut à faire / en cours) ===== -->
-        <section class="card col-side" aria-labelledby="rev-t" style="padding-bottom:12px">
+        <section class="card col-side accueil-taches" aria-labelledby="rev-t">
             <div class="head-row">
                 <h2 id="rev-t">Mes tâches</h2>
                 <span class="small"
                       th:text="${faitesSemaine} + ' réalisée(s) cette semaine'">3 réalisées cette semaine</span>
             </div>
-            <div style="display:flex;align-items:baseline;gap:8px">
-                <span class="big" th:text="${#lists.size(tachesAFaire)}">4</span><span class="small">à réviser</span>
+            <div class="compteur-taches">
+                <span class="big" th:text="${#lists.size(tachesAFaire)}">4</span><span class="small"> à faire</span>
             </div>
-            <p class="small" th:if="${#lists.isEmpty(tachesAFaire)}">Rien à réviser pour l'instant.</p>
+            <p class="small" th:if="${#lists.isEmpty(tachesAFaire)}">Rien à faire pour l'instant.</p>
             <ul class="tasks">
                 <li th:each="t : ${tachesAFaire}">
                     <!-- Règle 5 : passer à « réalisée » renseigne date_realisation (côté controller/service) -->
@@ -121,7 +124,7 @@
                                 title="Marquer comme réalisée">✓
                         </button>
                     </form>
-                    <div style="flex:1;min-width:0">
+                    <div class="tache__texte">
                         <strong th:text="${t.libelle}">Revoir cours MCD</strong>
                         <small>
                             <span th:text="'Ajoutée le ' + ${#temporals.format(t.dateCreation, 'EEE d MMM')}">Ajoutée le jeu. 10 déc.</span>
@@ -132,7 +135,7 @@
                     <span class="badge" th:classappend="'st-' + ${t.statut.name()}" th:text="${t.statut.libelle}">À faire</span>
                 </li>
             </ul>
-            <p class="small" style="margin:8px 0 0">Coche une tâche : elle est rangée sur le jour où tu l'as faite.
+            <p class="small accueil-taches__aide">Coche une tâche : elle est rangée sur le jour où tu l'as faite.
                 <a th:href="@{/taches}">Toutes mes tâches</a></p>
         </section>
     </div>
@@ -142,25 +145,25 @@
         <div class="head-row">
             <h2 id="wk-t">Ma semaine</h2>
             <div class="legend">
-                <span><i class="sq" style="background:#16A34A"></i>Tâche réalisée</span>
-                <span><i class="sq" style="background:#7C3AED"></i>Tâche créée</span>
+                <span><i class="sq sq--realisee"></i>Tâche réalisée</span>
+                <span><i class="sq sq--creee"></i>Tâche créée</span>
             </div>
         </div>
         <div class="week">
-                <div class="day" th:each="j : ${semaine}"
-                     th:classappend="${j.aujourdhui} ? 'day--today' : (${j.aVenir} ? 'day--future' : '')">
-                    <div class="day__head">
-                        <a th:href="@{/historique(date=${j.date})}" style="color:inherit;text-decoration:none"
-                           th:text="${#strings.capitalize(#temporals.format(j.date, 'EEE d'))}">Lun. 7</a>
-                        <span class="obj" th:if="${j.confiance != null}"
-                              th:text="${j.confiance.libelle}">Bilan enregistré</span>
-                    </div>
-                    <span class="t-done" th:each="t : ${j.faites}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
-                    <span class="t-add" th:each="t : ${j.ajoutees}"
-                          th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
-                    <span class="empty" th:if="${j.vide}"
-                          th:text="${j.date.isAfter(dateDuJour)} ? 'À venir' : 'Rien ce jour-là'">À venir</span>
+            <div class="day" th:each="j : ${semaine}"
+                 th:classappend="${j.aujourdhui} ? 'day--today' : (${j.aVenir} ? 'day--future' : '')">
+                <div class="day__head">
+                    <a th:href="@{/historique(date=${j.date})}" class="lien-jour"
+                       th:text="${#strings.capitalize(#temporals.format(j.date, 'EEE d'))}">Lun. 7</a>
+                    <span class="obj" th:if="${j.confiance != null}"
+                          th:text="${j.confiance.libelle}">Bilan enregistré</span>
                 </div>
+                <span class="t-done" th:each="t : ${j.faites}" th:text="'✓ ' + ${t.libelle}">✓ Faire la fiche MCD</span>
+                <span class="t-add" th:each="t : ${j.ajoutees}"
+                      th:text="'+ ' + ${t.libelle}">+ Requêtes SQL avec JOIN</span>
+                <span class="empty" th:if="${j.vide}"
+                      th:text="${j.date.isAfter(dateDuJour)} ? 'À venir' : 'Rien ce jour-là'">À venir</span>
+            </div>
         </div>
     </section>
 </main>

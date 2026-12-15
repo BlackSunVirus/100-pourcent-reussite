@@ -1489,3 +1489,26 @@ code {
     .editor__area{padding:16px;min-height:320px}
     .input-title{font-size:19px}
 }
+/* ===== Note de la journée : barre de 1 à 5 (rouge -> vert) ===== */
+.jauge label{font-size:16px;font-weight:700;border-width:2px}
+.jauge label.j1{border-color:#FCA5A5;color:#B91C1C}
+.jauge label.j2{border-color:#FDBA74;color:#C2410C}
+.jauge label.j3{border-color:#FDE047;color:#A16207}
+.jauge label.j4{border-color:#86EFAC;color:#15803D}
+.jauge label.j5{border-color:#4ADE80;color:#166534}
+.jauge label:hover{filter:brightness(.97)}
+.jauge input:checked + label.j1{background:#EF4444;border-color:#EF4444;color:#fff}
+.jauge input:checked + label.j2{background:#F97316;border-color:#F97316;color:#fff}
+.jauge input:checked + label.j3{background:#EAB308;border-color:#EAB308;color:#fff}
+.jauge input:checked + label.j4{background:#22C55E;border-color:#22C55E;color:#fff}
+.jauge input:checked + label.j5{background:#16A34A;border-color:#16A34A;color:#fff}
+.jauge__legende{display:flex;justify-content:space-between;margin:6px 0 0}
+
+/* ===== Accueil : anciens style="..." déplacés ici ===== */
+.accueil-taches{padding-bottom:12px}
+.compteur-taches{display:flex;align-items:baseline;gap:8px}
+.tache__texte{flex:1;min-width:0}
+.accueil-taches__aide{margin:8px 0 0}
+.sq--realisee{background:#16A34A}
+.sq--creee{background:#7C3AED}
+.lien-jour{color:inherit;text-decoration:none}
